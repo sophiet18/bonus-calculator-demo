@@ -3,6 +3,10 @@
 
 Designed by Sophie Tai · Built with Perplexity.
 
+> **At a glance:** A fictional-data prototype showing how I turn a rule-based admin task (checking inputs, applying eligibility rules, explaining results, exporting a report) into a small, testable web tool.
+> **Stack:** HTML, CSS, JavaScript · 6 automated tests · Hosted on Vercel
+> **Try it:** [Live demo](https://bonus-calculator-demo.vercel.app/) · Sample data only
+
 A core administrative workflow prototype: load fictional data, apply consistent rules, understand results, and export a report.
 
 ## Live demo
