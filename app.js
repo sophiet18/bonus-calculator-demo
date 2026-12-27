@@ -1,7 +1,7 @@
 import { samples } from './rules.js';
 import { calculate, EMPHASIS, makeCSV, money, nscBreakdown } from './calculator.js';
 import { buildJpg, paginate, reportFilename, selectResults } from './report.js';
-import { displayName, moneyZh } from './i18n.js';
+import { applyStaticLocale, displayName, moneyZh, z, zhCalculationError, zhDownloads, zhReady, zhReportError, zhRole, zhSelected, zhSummary } from './i18n.js';
 
 const $ = id => document.getElementById(id);
 let results = null;
@@ -13,14 +13,14 @@ let prepared = null;
 let locale = 'en';
 
 const getFields = () => [
-  { key: 'role', label: 'Role', type: 'select', options: locale === 'zh-HK'
-    ? [{ value: 'Agent', text: '代理人' }, { value: 'Senior Manager and above', text: '高級職級' }]
+  { key: 'role', label: locale === 'zh-HK' ? z('role') : 'Role', type: 'select', options: locale === 'zh-HK'
+    ? [{ value: 'Agent', text: z('agent') }, { value: 'Senior Manager and above', text: z('senior') }]
     : ['Agent', 'Senior Manager and above'] },
-  { key: 'netCases', label: locale === 'zh-HK' ? '保單數目' : 'Net cases', inputMode: 'numeric', hint: 'Whole number' },
-  { key: 'hpCases', label: 'H&P cases', inputMode: 'numeric', hint: 'Whole number' },
-  { key: 'lifeAfyp', label: 'Life AFYP (HKD)', inputMode: 'decimal', hint: 'Up to 2 decimal places' },
-  { key: 'generalNsc', label: 'General NSC (HKD)', inputMode: 'decimal', hint: 'Up to 2 decimal places' },
-  { key: 'persistency', label: locale === 'zh-HK' ? '續保率 (%)' : 'Persistency (%)', inputMode: 'decimal', hint: '0–100; up to 1 decimal place' }
+  { key: 'netCases', label: locale === 'zh-HK' ? z('netCases') : 'Net cases', inputMode: 'numeric', hint: locale === 'zh-HK' ? z('whole') : 'Whole number' },
+  { key: 'hpCases', label: locale === 'zh-HK' ? z('hpCases') : 'H&P cases', inputMode: 'numeric', hint: locale === 'zh-HK' ? z('whole') : 'Whole number' },
+  { key: 'lifeAfyp', label: locale === 'zh-HK' ? z('lifeAfyp') : 'Life AFYP (HKD)', inputMode: 'decimal', hint: locale === 'zh-HK' ? z('decimals') : 'Up to 2 decimal places' },
+  { key: 'generalNsc', label: locale === 'zh-HK' ? z('generalNsc') : 'General NSC (HKD)', inputMode: 'decimal', hint: locale === 'zh-HK' ? z('decimals') : 'Up to 2 decimal places' },
+  { key: 'persistency', label: locale === 'zh-HK' ? z('persistency') : 'Persistency (%)', inputMode: 'decimal', hint: locale === 'zh-HK' ? z('persistencyHint') : '0–100; up to 1 decimal place' }
 ];
 
 function invalidate() {
@@ -33,12 +33,12 @@ function invalidate() {
   $('csv').disabled = true;
   $('share').disabled = true;
   $('jpg').disabled = true;
-  $('share').textContent = locale === 'zh-HK' ? '分享' : 'Share';
+  $('share').textContent = locale === 'zh-HK' ? z('share') : 'Share';
   $('select-all').disabled = true;
   $('clear-selection').disabled = true;
   $('selection').replaceChildren();
-  $('selection-help').textContent = 'Calculate to select agents.';
-  $('summary').textContent = 'Calculate to refresh results.';
+  $('selection-help').textContent = locale === 'zh-HK' ? z('selectAfter') : 'Calculate to select agents.';
+  $('summary').textContent = locale === 'zh-HK' ? z('refresh') : 'Calculate to refresh results.';
   $('results').replaceChildren();
 }
 
@@ -88,14 +88,14 @@ function onEdit(event) {
   event.currentTarget.removeAttribute('aria-invalid');
   invalidate();
   $('error').textContent = '';
-  $('status').textContent = 'Inputs changed. Recalculate before exporting.';
+  $('status').textContent = locale === 'zh-HK' ? z('edited') : 'Inputs changed. Recalculate before exporting.';
 }
 
-function loadSamples() {
+function loadSamples(records = samples) {
   invalidate();
   $('error').textContent = '';
   $('inputs').replaceChildren();
-  samples.forEach((sample, index) => {
+  records.forEach((sample, index) => {
     const card = document.createElement('article');
     card.className = 'agent-card';
     const heading = document.createElement('h3');
@@ -110,7 +110,7 @@ function loadSamples() {
     $('inputs').append(card);
   });
   $('calculate').disabled = false;
-  $('status').textContent = 'Eight fictional employees loaded.';
+  $('status').textContent = locale === 'zh-HK' ? z('loaded') : 'Eight fictional employees loaded.';
 }
 
 function renderResults() {
@@ -123,17 +123,17 @@ function renderResults() {
     const role = document.createElement('p');
     role.className = 'result-meta';
     role.textContent = locale === 'zh-HK'
-      ? (result.role === 'Agent' ? '代理人' : '高級職級')
+      ? zhRole(result.role)
       : result.role;
     const total = document.createElement('p');
     total.className = 'result-total';
-    total.textContent = `${locale === 'zh-HK' ? '合計淨銷售額(NSC)' : 'NSC (total)'} ${locale === 'zh-HK' ? moneyZh(result.combinedNscCents) : money(result.combinedNscCents)}`;
+    total.textContent = `${locale === 'zh-HK' ? z('totalNsc') : 'NSC (total)'} ${locale === 'zh-HK' ? moneyZh(result.combinedNscCents) : money(result.combinedNscCents)}`;
     const breakdown = document.createElement('p');
     breakdown.className = 'result-breakdown';
     breakdown.textContent = nscBreakdown(result, locale);
     const detail = document.createElement('p');
     detail.textContent = locale === 'zh-HK'
-      ? `${result.rate}% · 花紅 ${moneyZh(result.bonusCents)} · ${result.eligible ? '合資格' : '不合資格'}`
+      ? `${z('rate')} ${result.rate}% · ${z('bonus')} ${moneyZh(result.bonusCents)} · ${result.eligible ? z('eligible') : z('ineligible')}`
       : `Rate ${result.rate}% · Bonus ${money(result.bonusCents)} · ${result.eligible ? 'Eligible' : 'Not eligible'}`;
     const gateList = document.createElement('div');
     gateList.className = 'result-gates';
@@ -154,7 +154,7 @@ function renderResults() {
     for (const part of result.messageParts) {
       const line = document.createElement('p');
       line.textContent = part;
-      if (part === EMPHASIS) line.className = 'message-emphasis';
+      if (part === EMPHASIS || part === z('emphasis')) line.className = 'message-emphasis';
       message.append(line);
     }
     card.append(heading, role, total, breakdown, detail, gateList, message);
@@ -162,7 +162,7 @@ function renderResults() {
   }
 }
 
-function calculateTeam() {
+function calculateTeam(previousSelection = null) {
   invalidate();
   $('error').textContent = '';
   const draft = samples.map(sample => ({ ...sample }));
@@ -178,29 +178,29 @@ function calculateTeam() {
         const card = $('inputs').children[index];
         for (const input of card.querySelectorAll('input, select')) input.setAttribute('aria-invalid', 'true');
         card.querySelector('input, select').focus();
-        throw new Error(`${record.name}: ${error.message}`);
+        throw new Error(`${displayName(record, locale)}: ${locale === 'zh-HK' ? zhCalculationError(error.message) : error.message}`);
       }
     });
   } catch (error) {
     $('error').textContent = error.message;
-    $('status').textContent = 'Correct the highlighted record before calculating.';
+    $('status').textContent = locale === 'zh-HK' ? z('invalid') : 'Correct the highlighted record before calculating.';
     return;
   }
   const total = results.reduce((sum, result) => sum + result.bonusCents, 0);
   $('summary').textContent = locale === 'zh-HK'
-    ? `${results.length} agents · ${results.filter(result => result.eligible).length} 合資格 · Total ${moneyZh(total)}`
+    ? zhSummary(results.length, results.filter(result => result.eligible).length, total)
     : `${results.length} agents · ${results.filter(result => result.eligible).length} eligible · Total ${money(total)}`;
   renderResults();
   $('csv').disabled = false;
   $('select-all').disabled = false;
   $('clear-selection').disabled = false;
   for (const result of results) {
-    selection.add(result.id);
+    if (!previousSelection || previousSelection.has(result.id)) selection.add(result.id);
     const label = document.createElement('label');
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.value = result.id;
-    checkbox.checked = true;
+    checkbox.checked = selection.has(result.id);
     checkbox.addEventListener('change', () => {
       if (checkbox.checked) selection.add(result.id);
       else selection.delete(result.id);
@@ -223,14 +223,14 @@ function scheduleImages() {
   $('error').textContent = '';
   const selected = selectResults(results, selection);
   if (!selected.length) {
-    $('share').textContent = 'Share image';
-    $('selection-help').textContent = 'Select at least one agent to share or download a JPG.';
-    $('status').textContent = 'No agents selected. Select at least one agent to export an image.';
+    $('share').textContent = locale === 'zh-HK' ? z('share') : 'Share image';
+    $('selection-help').textContent = locale === 'zh-HK' ? z('noneSelected') : 'Select at least one agent to share or download a JPG.';
+    $('status').textContent = locale === 'zh-HK' ? z('noneSelected') : 'No agents selected. Select at least one agent to export an image.';
     return;
   }
-  $('selection-help').textContent = `${selected.length} agent${selected.length === 1 ? '' : 's'} selected.`;
-  $('share').textContent = 'Preparing image...';
-  $('status').textContent = 'Preparing the selected report images.';
+  $('selection-help').textContent = locale === 'zh-HK' ? zhSelected(selected.length) : `${selected.length} agent${selected.length === 1 ? '' : 's'} selected.`;
+  $('share').textContent = locale === 'zh-HK' ? z('preparing') : 'Preparing image...';
+  $('status').textContent = locale === 'zh-HK' ? z('preparingStatus') : 'Preparing the selected report images.';
   const key = JSON.stringify(selected);
   timer = setTimeout(async () => {
     try {
@@ -246,13 +246,13 @@ function scheduleImages() {
       prepared = files;
       $('jpg').disabled = false;
       $('share').disabled = false;
-      $('share').textContent = 'Share image';
-      $('status').textContent = `${files.length} JPG image${files.length === 1 ? '' : 's'} ready to share or download.`;
+      $('share').textContent = locale === 'zh-HK' ? z('share') : 'Share image';
+      $('status').textContent = locale === 'zh-HK' ? zhReady(files.length) : `${files.length} JPG image${files.length === 1 ? '' : 's'} ready to share or download.`;
     } catch (error) {
       if (current !== generation) return;
-      $('share').textContent = 'Share image';
-      $('error').textContent = `Unable to prepare the JPG report: ${error.message}`;
-      $('status').textContent = 'Report image preparation failed. Change the selection or recalculate to retry.';
+      $('share').textContent = locale === 'zh-HK' ? z('share') : 'Share image';
+      $('error').textContent = locale === 'zh-HK' ? zhReportError(error.message) : `Unable to prepare the JPG report: ${error.message}`;
+      $('status').textContent = locale === 'zh-HK' ? z('imageFailed') : 'Report image preparation failed. Change the selection or recalculate to retry.';
       console.error(error);
     }
   }, 300);
@@ -287,54 +287,40 @@ function supportsFileSharing() {
 const canShare = supportsFileSharing();
 $('share').hidden = !canShare;
 $('share-unavailable').hidden = canShare;
+applyStaticLocale(document, 'en');
 
 function applyLocale(nextLocale) {
+  if (locale === nextLocale) return;
+  const records = samples.map(sample => ({ ...sample }));
+  for (const input of $('inputs').querySelectorAll('input, select')) {
+    records[Number(input.dataset.index)][input.dataset.field] = input.value;
+  }
+  const hadInputs = $('inputs').children.length > 0;
+  const hadResults = results !== null;
+  const previousSelection = new Set(selection);
   locale = nextLocale;
   document.documentElement.lang = locale === 'zh-HK' ? 'zh-Hant-HK' : 'en';
-  document.title = locale === 'zh-HK'
-    ? '年終花紅指南 | 年終花紅計算機'
-    : 'Bonus, Explained. | Fictional Bonus Calculator';
-  $('site-title').textContent = locale === 'zh-HK' ? '年終花紅指南' : 'Bonus, Explained.';
+  applyStaticLocale(document, locale);
   $('language-en').setAttribute('aria-pressed', String(locale === 'en'));
   $('language-zh').setAttribute('aria-pressed', String(locale === 'zh-HK'));
-
-  if (locale === 'zh-HK') {
-    $('hero-placeholder').textContent = '[待翻譯：hero line]';
-    $('story-title').textContent = '[待翻譯：Why I built this]';
-    $('story-placeholder').textContent = '[待翻譯：Why I built this - paragraph 1]';
-    $('story-placeholder-2').textContent = '[待翻譯：Why I built this - paragraph 2]';
-    $('tiers-caption').textContent = '虛構合計淨銷售額(NSC)級別 · 年終 2026 · HKD';
-    $('nsc-tier-header').textContent = '合計淨銷售額(NSC)由';
-    $('tier-rate-header').textContent = '比率';
-    $('select-agents-label').textContent = '選擇代理人';
-    $('share').textContent = '分享';
-    $('jpg').textContent = '下載 JPG';
+  if (hadInputs) {
+    loadSamples(records);
+    if (hadResults) calculateTeam(previousSelection);
   } else {
-    $('hero-placeholder').textContent = 'This bonus calculator makes the math speak for itself. Seeing the full picture aligns teams on direction so managers stop chasing homework.';
-    $('story-title').textContent = 'Why I built this';
-    $('story-placeholder').textContent = 'I first made a version of this as an internal tool for a commission-based insurance sales team, before the administration team released its own official calculator. It was for team internal use only; the real scheme had several moving parts, so working it out by hand was slow and error-prone.';
-    $('story-placeholder-2').textContent = 'This public portfolio demo is independently fictional. It shows why a bonus is not just one number: several gates, combined credit, tiered rates, and role-based exceptions all shape the result.';
-    $('tiers-caption').textContent = 'Fictional NSC (total) tiers · Year-end 2026 · HKD';
-    $('nsc-tier-header').textContent = 'NSC (total) from';
-    $('tier-rate-header').textContent = 'Rate';
-    $('select-agents-label').textContent = 'Select agents for the JPG report';
-    $('share').textContent = 'Share';
-    $('jpg').textContent = 'Download JPG';
+    invalidate();
+    applyStaticLocale(document, locale);
   }
-
-  invalidate();
-  if ($('inputs').children.length) loadSamples();
 }
 
 $('language-en').addEventListener('click', () => applyLocale('en'));
 $('language-zh').addEventListener('click', () => applyLocale('zh-HK'));
 
-$('load').addEventListener('click', loadSamples);
-$('calculate').addEventListener('click', calculateTeam);
+$('load').addEventListener('click', () => loadSamples());
+$('calculate').addEventListener('click', () => calculateTeam());
 $('csv').addEventListener('click', () => {
   if (!results) return;
   download(new Blob([makeCSV(results, locale)], { type: 'text/csv;charset=utf-8' }), 'fictional-bonus-report-year-end-2026.csv');
-  $('status').textContent = 'CSV download requested for all calculated agents.';
+  $('status').textContent = locale === 'zh-HK' ? z('csvRequested') : 'CSV download requested for all calculated agents.';
 });
 for (const [id, checked] of [['select-all', true], ['clear-selection', false]]) {
   $(id).addEventListener('click', () => {
@@ -349,24 +335,24 @@ for (const [id, checked] of [['select-all', true], ['clear-selection', false]]) 
 $('jpg').addEventListener('click', () => {
   if (!prepared) return;
   for (const file of prepared) download(file, file.name);
-  $('status').textContent = `${prepared.length} JPG download${prepared.length === 1 ? '' : 's'} requested.`;
+  $('status').textContent = locale === 'zh-HK' ? zhDownloads(prepared.length) : `${prepared.length} JPG download${prepared.length === 1 ? '' : 's'} requested.`;
 });
 $('share').addEventListener('click', () => {
   if (!prepared) return;
   $('error').textContent = '';
-  $('status').textContent = 'Opening the share sheet.';
+  $('status').textContent = locale === 'zh-HK' ? z('openingShare') : 'Opening the share sheet.';
   const failed = error => {
     if (error.name === 'AbortError') {
-      $('status').textContent = 'Sharing cancelled.';
+      $('status').textContent = locale === 'zh-HK' ? z('shareCancelled') : 'Sharing cancelled.';
     } else {
-      $('status').textContent = 'Sharing failed. Use Download JPG instead.';
-      $('error').textContent = 'Sharing failed. Use Download JPG instead.';
+      $('status').textContent = locale === 'zh-HK' ? z('shareFailed') : 'Sharing failed. Use Download JPG instead.';
+      $('error').textContent = locale === 'zh-HK' ? z('shareFailed') : 'Sharing failed. Use Download JPG instead.';
       console.error(error);
     }
   };
   try {
     navigator.share({ files: prepared }).then(() => {
-      $('status').textContent = 'Sharing completed.';
+      $('status').textContent = locale === 'zh-HK' ? z('shareComplete') : 'Sharing completed.';
     }).catch(failed);
   } catch (error) {
     failed(error);

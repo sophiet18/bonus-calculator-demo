@@ -1,5 +1,5 @@
 import { rules } from './rules.js';
-import { displayName, moneyZh } from './i18n.js';
+import { displayName, moneyZh, z, zhGates, zhMessages, zhRole } from './i18n.js';
 
 export const money = cents => `HK$${(cents / 100).toLocaleString('en-HK', {
   minimumFractionDigits: 2,
@@ -7,7 +7,7 @@ export const money = cents => `HK$${(cents / 100).toLocaleString('en-HK', {
 })}`;
 export const nscBreakdown = (result, locale = 'en') =>
   locale === 'zh-HK'
-    ? `人壽產品業績 ${moneyZh(result.lifeAfypCents)} + Other products ${moneyZh(result.generalNscCents)}`
+    ? `${z('lifeProduct')} ${moneyZh(result.lifeAfypCents)} + ${z('otherProducts')} ${moneyZh(result.generalNscCents)}`
     : `Life products (AFYP) ${money(result.lifeAfypCents)} + Other products ${money(result.generalNscCents)}`;
 export const EMPHASIS = 'Settle here, or make the run.';
 
@@ -67,18 +67,10 @@ function productShortfall(lifeAfypCents, hpCases) {
 
 function resultMessageParts(result, eligibleRate, nextTier, locale = 'en') {
   if (locale === 'zh-HK') {
-    if (result.eligible) {
-      if (!nextTier) return ['您已達成最高花紅比率'];
-      const nextBonus = roundedBonus(nextTier.thresholdCents, nextTier.rate);
-      const uplift = nextBonus - result.bonusCents;
-      return [
-        `您已經達成${result.rate}%(預計花紅${moneyZh(result.bonusCents)})`,
-        `您尚欠NSC ${moneyZh(nextTier.thresholdCents - result.combinedNscCents)}合資格取得${nextTier.rate}%花紅比率，這將令您的花紅最少增加${moneyZh(uplift)}，至少達${moneyZh(nextBonus)}`,
-        '就此為止，還是繼續努力爭取？'
-      ];
-    }
-    const hypotheticalBonus = roundedBonus(result.combinedNscCents, eligibleRate);
-    return [`當您合資格取得年終花紅，您的NSC ${moneyZh(result.combinedNscCents)}將會帶來${eligibleRate}%花紅比率，即花紅${moneyZh(hypotheticalBonus)}`];
+    const projectedBonus = result.eligible && nextTier
+      ? roundedBonus(nextTier.thresholdCents, nextTier.rate)
+      : roundedBonus(result.combinedNscCents, eligibleRate);
+    return zhMessages(result, eligibleRate, nextTier, projectedBonus);
   }
   if (result.eligible) {
     if (!nextTier) return [`You have reached the top rate of ${result.rate}% (${money(result.bonusCents)}).`];
@@ -190,18 +182,7 @@ export function calculate(record, locale = 'en') {
   const routes = [['Life', lifeRouteMet], ['Health', healthRouteMet], ['Balanced', balancedRouteMet]]
     .filter(([, met]) => met).map(([name]) => name);
   result.gateLines = compactGates(result, routes);
-  if (locale === 'zh-HK') {
-    result.gateLines = result.eligible
-      ? (senior
-        ? [{ text: '已符合所有年終花紅門檻 · 高級職級' }]
-        : (routes.includes('Life')
-          ? [{
-            text: '已符合所有年終花紅門檻 · 憑人壽業績路徑合資格取得年終花紅',
-            bold: '人壽業績路徑'
-          }]
-          : result.gateLines))
-      : result.gateLines;
-  }
+  if (locale === 'zh-HK') result.gateLines = zhGates(result, routes, rules);
   result.messageParts = resultMessageParts(result, eligibleRate, eligible ? nextTier : null, locale);
   result.message = result.messageParts.join(' ');
   return result;
@@ -214,12 +195,7 @@ export function csvCell(value) {
 }
 
 export function makeCSV(results, locale = 'en') {
-  const headers = locale === 'zh-HK' ? [
-    '虛構示範數據', 'Period', 'Rule version', 'Employee ID', 'First name', 'Role',
-    '保單數目', 'H&P cases', '人壽產品業績 (HKD)', '淨銷售額(NSC) (HKD)', '合計淨銷售額(NSC) (HKD)',
-    '續保率 (%)', '合資格', '比率 (%)', '花紅 (HKD)', 'Next rate (%)',
-    'NSC to next rate (HKD)', 'Explanation'
-  ] : [
+  const headers = locale === 'zh-HK' ? z('csvHeaders') : [
     'Fictional marker', 'Period', 'Rule version', 'Employee ID', 'First name', 'Role',
     'Net cases', 'H&P cases', 'Life AFYP (HKD)', 'General NSC (HKD)', 'NSC (total) (HKD)',
     'Persistency (%)', 'Eligible', 'Rate (%)', 'Bonus (HKD)', 'Next rate (%)',
@@ -228,11 +204,11 @@ export function makeCSV(results, locale = 'en') {
   const rows = [headers];
   for (const result of results) {
     rows.push([
-      locale === 'zh-HK' ? '虛構示範數據' : 'FICTIONAL DEMONSTRATION DATA',
-      rules.period, rules.version, result.id, displayName(result, locale),
-      result.role, result.netCases, result.hpCases, (result.lifeAfypCents / 100).toFixed(2),
+      locale === 'zh-HK' ? z('fictitious') : 'FICTIONAL DEMONSTRATION DATA',
+      locale === 'zh-HK' ? z('period') : rules.period, rules.version, result.id, displayName(result, locale),
+      locale === 'zh-HK' ? zhRole(result.role) : result.role, result.netCases, result.hpCases, (result.lifeAfypCents / 100).toFixed(2),
       (result.generalNscCents / 100).toFixed(2), (result.combinedNscCents / 100).toFixed(2),
-      result.persistency.toFixed(1), result.eligible ? '合資格' : '不合資格', result.rate,
+      result.persistency.toFixed(1), locale === 'zh-HK' ? (result.eligible ? z('eligible') : z('ineligible')) : (result.eligible ? 'Yes' : 'No'), result.rate,
       (result.bonusCents / 100).toFixed(2), result.nextRate,
       result.nscToNextRateCents === '' ? '' : (result.nscToNextRateCents / 100).toFixed(2),
       [...result.gateLines.map(line => line.text), result.message].join('; ')
@@ -240,11 +216,11 @@ export function makeCSV(results, locale = 'en') {
   }
   const total = results.reduce((sum, result) => sum + result.bonusCents, 0);
   const totalRow = Array(headers.length).fill('');
-  totalRow[0] = 'TOTAL';
-  totalRow[1] = rules.period;
+  totalRow[0] = locale === 'zh-HK' ? z('total') : 'TOTAL';
+  totalRow[1] = locale === 'zh-HK' ? z('period') : rules.period;
   totalRow[2] = rules.version;
   totalRow[14] = (total / 100).toFixed(2);
-  totalRow[17] = 'Sum of individually rounded bonuses';
+  totalRow[17] = locale === 'zh-HK' ? z('totalExplanation') : 'Sum of individually rounded bonuses';
   rows.push(totalRow);
   return '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
 }

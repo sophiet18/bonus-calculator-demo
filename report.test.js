@@ -36,6 +36,31 @@ test('Traditional Chinese layout uses approved report labels and names', () => {
   assert.doesNotMatch(text, /Combined NSC/);
 });
 
+test('Chinese report layouts keep text inside the cards and include the watermark', () => {
+  const chinese = samples.map(sample => calculate(sample, 'zh-HK'));
+  const realisticMeasure = {
+    font: '',
+    measureText(text) {
+      const size = Number(this.font.match(/([\d.]+)px/)?.[1] || 24);
+      return { width: [...text].reduce((sum, char) => sum + (char.codePointAt(0) > 0x2fff ? size : size * 0.55), 0) };
+    }
+  };
+  for (const selected of [[chinese[0]], [chinese[3]], [chinese[0], chinese[1], chinese[3], chinese[5]]]) {
+    const layout = layoutPage(selected, selected, 1, 1, realisticMeasure, 'zh-HK');
+    const texts = layout.commands.filter(command => command.type === 'text');
+    for (const [index, command] of texts.entries()) {
+      realisticMeasure.font = `${command.weight} ${command.size}px system-ui, sans-serif`;
+      assert.ok(realisticMeasure.measureText(command.text).width <= command.width, command.text);
+      if (index) {
+        const previous = texts[index - 1];
+        assert.ok(command.y + 0.001 >= previous.y + previous.size * 1.25, command.text);
+      }
+    }
+    assert.equal(texts[0].weight, 700);
+    assert.match(watermarkText(selected, 1, 1, new Date('2026-12-27T03:55:00Z'), 'zh-HK')[0], /虛構示範 · 不可流傳/);
+  }
+});
+
 test('selection filters agents and single reports omit other agents and totals', () => {
   const selected = selectResults(results, ['EX-004']);
   assert.deepEqual(selected.map(item => item.id), ['EX-004']);
@@ -148,6 +173,7 @@ test('each JPG is encoded with a tiled watermark after report content', async ()
     fillText(text) { texts.push(text); }
   };
   globalThis.document = {
+    fonts: { load: async () => [{ status: 'loaded' }] },
     createElement() {
       return {
         getContext: () => context,
@@ -170,6 +196,20 @@ test('each JPG is encoded with a tiled watermark after report content', async ()
       assert.ok(texts.filter(text => text.includes('FICTIONAL DEMO · NOT FOR CIRCULATION')).length > 1);
       assert.ok(texts.some(text => text.includes(`Part ${index + 1} of 2`) && text.startsWith('Prepared')));
     }
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
+});
+
+test('JPG export rejects unavailable fonts before creating a canvas', async () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = {
+    fonts: { load: async () => [] },
+    createElement() { throw new Error('Canvas should not be created'); }
+  };
+  try {
+    await assert.rejects(buildJpg([results[0]], [results[0]], 1, 1), /Unable to load report fonts/);
   } finally {
     if (previousDocument === undefined) delete globalThis.document;
     else globalThis.document = previousDocument;

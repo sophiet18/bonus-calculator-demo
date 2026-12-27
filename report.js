@@ -1,10 +1,11 @@
 import { EMPHASIS, money, nscBreakdown } from './calculator.js';
 import { rules } from './rules.js';
-import { displayName, moneyZh } from './i18n.js';
+import { displayName, moneyZh, reportFontSample, z, zhPart, zhPrepared, zhRole, zhSummary } from './i18n.js';
 
 export const WIDTH = 1080;
 const MARGIN = 48;
 const CONTENT = WIDTH - 2 * MARGIN;
+const FONT = '"Noto Sans", "Noto Sans HK", system-ui, sans-serif';
 const ELIGIBLE_REPLY = 'Please reply to your manager: are you going to make the run?';
 const INELIGIBLE_REPLY = 'Please reply to your manager about closing the gap above.';
 
@@ -52,19 +53,19 @@ export function watermarkText(page, part, totalParts, date = new Date(), locale 
   }).format(date);
   const recipient = totalParts === 1 && page.length === 1
     ? (locale === 'zh-HK'
-      ? `為 ${displayName(page[0], locale)} (${page[0].id}) 準備 · ${time} HKT`
+      ? `${zhPrepared(displayName(page[0], locale), page[0].id)} · ${time} ${z('hkt')}`
       : `Prepared for ${page[0].name} (${page[0].id}) · ${time} HKT`)
     : (locale === 'zh-HK'
-      ? `準備於 ${time} HKT${totalParts > 1 ? ` · 第 ${part} 部分，共 ${totalParts} 部分` : ''}`
+      ? `${z('preparedAt')} ${time} ${z('hkt')}${totalParts > 1 ? ` · ${zhPart(part, totalParts)}` : ''}`
       : `Prepared ${time} HKT${totalParts > 1 ? ` · Part ${part} of ${totalParts}` : ''}`);
-  return [locale === 'zh-HK' ? '虛構示範 · 不可流傳' : 'FICTIONAL DEMO · NOT FOR CIRCULATION', recipient];
+  return [locale === 'zh-HK' ? z('watermark') : 'FICTIONAL DEMO · NOT FOR CIRCULATION', recipient];
 }
 
 function makeLayout(page, selected, part, totalParts, context, base, locale = 'en') {
   const commands = [];
   let y = 38;
   const addText = (text, size, weight = 400, x = MARGIN, width = CONTENT) => {
-    context.font = `${weight} ${size}px system-ui, sans-serif`;
+    context.font = `${weight} ${size}px ${FONT}`;
     const lines = wrapText(context, text, width);
     const lineHeight = size * 1.25;
     for (const line of lines) {
@@ -73,14 +74,14 @@ function makeLayout(page, selected, part, totalParts, context, base, locale = 'e
     }
   };
   const addGate = (gate, size, x, width) => {
-    if (!gate.bold) {
+    if (!gate.bold || locale === 'zh-HK') {
       addText(gate.text, size, 400, x, width);
       return;
     }
     const boldStart = gate.text.indexOf(gate.bold);
     let runs = [];
     const widthOf = (text, weight) => {
-      context.font = `${weight} ${size}px system-ui, sans-serif`;
+      context.font = `${weight} ${size}px ${FONT}`;
       return context.measureText(text).width;
     };
     const flush = () => {
@@ -116,15 +117,15 @@ function makeLayout(page, selected, part, totalParts, context, base, locale = 'e
     flush();
   };
   const single = selected.length === 1;
-  addText(locale === 'zh-HK' ? '示範辦公服務 — 年終花紅摘要' : 'Example Office Services — Year-End Bonus Summary', base * 1.3, 700);
-  addText(locale === 'zh-HK' ? '虛構示範數據' : 'FICTIONAL DEMONSTRATION DATA', base * 0.8);
-  addText(locale === 'zh-HK' ? `年終 2026 · HKD · ${rules.version}` : `${rules.period} · HKD · ${rules.version}`, base * 0.8);
+  addText(locale === 'zh-HK' ? z('reportTitle') : 'Example Office Services — Year-End Bonus Summary', base * 1.3, 700);
+  addText(locale === 'zh-HK' ? z('fictitious') : 'FICTIONAL DEMONSTRATION DATA', base * 0.8);
+  addText(locale === 'zh-HK' ? `${z('period')} · HKD · ${rules.version}` : `${rules.period} · HKD · ${rules.version}`, base * 0.8);
   if (!single) {
     const eligible = selected.filter(result => result.eligible).length;
     const total = selected.reduce((sum, result) => sum + result.bonusCents, 0);
-    addText(`${selected.length} agents | ${eligible} eligible | Total ${money(total)}`, base, 700);
+    addText(locale === 'zh-HK' ? zhSummary(selected.length, eligible, total) : `${selected.length} agents | ${eligible} eligible | Total ${money(total)}`, base, 700);
   }
-  if (totalParts > 1) addText(locale === 'zh-HK' ? `第 ${part} 部分，共 ${totalParts} 部分` : `Part ${part} of ${totalParts}`, base * 0.9, 700);
+  if (totalParts > 1) addText(locale === 'zh-HK' ? zhPart(part, totalParts) : `Part ${part} of ${totalParts}`, base * 0.9, 700);
   y += base * 0.4;
   for (const result of page) {
     const top = y;
@@ -135,25 +136,25 @@ function makeLayout(page, selected, part, totalParts, context, base, locale = 'e
     const w = CONTENT - 24;
     addText(`${displayName(result, locale)} · ${result.id}`, base * (single ? 1.3 : 1), 700, x, w);
     addText(locale === 'zh-HK'
-      ? `Role: ${result.role === 'Agent' ? '代理人' : '高級職級'}`
+      ? `${z('role')}: ${zhRole(result.role)}`
       : `Role: ${result.role}`, base * 0.9, 400, x, w);
     if (single) {
-      addText(locale === 'zh-HK' ? (result.eligible ? '合資格' : '不合資格') : (result.eligible ? 'Eligible' : 'Not eligible'), base * 1.3, 700, x, w);
-      addText(`${locale === 'zh-HK' ? '花紅' : 'Bonus'} ${locale === 'zh-HK' ? moneyZh(result.bonusCents) : money(result.bonusCents)}`, base * 1.3, 700, x, w);
+      addText(locale === 'zh-HK' ? (result.eligible ? z('eligible') : z('ineligible')) : (result.eligible ? 'Eligible' : 'Not eligible'), base * 1.3, 700, x, w);
+      addText(`${locale === 'zh-HK' ? z('bonus') : 'Bonus'} ${locale === 'zh-HK' ? moneyZh(result.bonusCents) : money(result.bonusCents)}`, base * 1.3, 700, x, w);
     } else {
-      const status = locale === 'zh-HK' ? (result.eligible ? '合資格' : '不合資格') : (result.eligible ? 'Eligible' : 'Not eligible');
-      const bonus = locale === 'zh-HK' ? '花紅' : 'Bonus';
+      const status = locale === 'zh-HK' ? (result.eligible ? z('eligible') : z('ineligible')) : (result.eligible ? 'Eligible' : 'Not eligible');
+      const bonus = locale === 'zh-HK' ? z('bonus') : 'Bonus';
       const bonusAmount = locale === 'zh-HK' ? moneyZh(result.bonusCents) : money(result.bonusCents);
       addText(`${status} · ${bonus} ${bonusAmount}`, base, 700, x, w);
     }
-    addText(`${locale === 'zh-HK' ? '合計淨銷售額(NSC)' : 'NSC (total)'} ${locale === 'zh-HK' ? moneyZh(result.combinedNscCents) : money(result.combinedNscCents)} · ${locale === 'zh-HK' ? '比率' : 'Rate'} ${result.rate}%`, base, 400, x, w);
+    addText(`${locale === 'zh-HK' ? z('totalNsc') : 'NSC (total)'} ${locale === 'zh-HK' ? moneyZh(result.combinedNscCents) : money(result.combinedNscCents)} · ${locale === 'zh-HK' ? z('rate') : 'Rate'} ${result.rate}%`, base, 400, x, w);
     addText(nscBreakdown(result, locale), base * 0.9, 400, x, w);
     for (const gate of result.gateLines) {
       addGate(gate, base * 0.9, x, w);
     }
     y += base * 0.2;
     for (const [index, message] of result.messageParts.entries()) {
-      if (message === EMPHASIS || message === '就此為止，還是繼續努力爭取？') {
+      if (message === EMPHASIS || message === z('emphasis')) {
         y += base * 0.6;
         addText(message, base * 1.15, 700, x, w);
         y += base * 0.6;
@@ -171,15 +172,15 @@ function makeLayout(page, selected, part, totalParts, context, base, locale = 'e
   y += base * 0.4;
   const reply = locale === 'zh-HK'
     ? (page.every(result => result.eligible)
-      ? '請回覆上線經理會否繼續努力爭取年終花紅？'
-      : '請回覆上線經理會否補足上述差距，以取得年終花紅？')
+      ? z('replyEligible')
+      : z('replyIneligible'))
     : (page.every(result => result.eligible) ? ELIGIBLE_REPLY : INELIGIBLE_REPLY);
   addText(reply, base, 700, MARGIN + 12, CONTENT - 24);
   y += base * 0.4;
   replyBox.height = y - replyBox.y;
   y += base * 0.6;
-  addText(`${locale === 'zh-HK' ? '年終花紅指南' : 'Bonus, Explained.'} · © 2026 Sophie Tai`, base * 0.8);
-  addText('Prototype · All rights reserved.', base * 0.8);
+  addText(locale === 'zh-HK' ? z('footer') : 'Bonus, Explained. · © 2026 Sophie Tai', base * 0.8);
+  addText(locale === 'zh-HK' ? z('rights') : 'Prototype · All rights reserved.', base * 0.8);
   return { width: WIDTH, height: Math.ceil(y + 28), base, commands, replyBox };
 }
 
@@ -200,7 +201,7 @@ function drawWatermark(context, layout, lines) {
   context.globalAlpha = 0.11;
   context.fillStyle = '#6B5547';
   const size = layout.base * 0.9;
-  context.font = `700 ${size}px system-ui, sans-serif`;
+  context.font = `700 ${size}px ${FONT}`;
   const stepX = Math.max(650, ...lines.map(line => context.measureText(line).width + 100));
   context.translate(layout.width / 2, layout.height / 2);
   context.rotate(-Math.PI / 6);
@@ -213,7 +214,17 @@ function drawWatermark(context, layout, lines) {
   context.restore();
 }
 
-export function buildJpg(page, selected, part, totalParts, date = new Date(), locale = 'en') {
+export async function buildJpg(page, selected, part, totalParts, date = new Date(), locale = 'en') {
+  if (!document.fonts) throw new Error('Report fonts are unavailable.');
+  const sample = reportFontSample + page.map(result =>
+    `${displayName(result, locale)}${result.gateLines.map(line => line.text).join('')}${result.messageParts.join('')}`).join('');
+  try {
+    const loaded = await Promise.all(['Noto Sans', 'Noto Sans HK'].flatMap(family =>
+      [400, 700].map(weight => document.fonts.load(`${weight} 24px "${family}"`, sample))));
+    if (loaded.some(faces => !faces.length || faces.some(face => face.status !== 'loaded'))) throw new Error('font unavailable');
+  } catch {
+    throw new Error('Unable to load report fonts. Check your connection and retry.');
+  }
   const canvas = document.createElement('canvas');
   const measure = canvas.getContext('2d');
   if (!measure) throw new Error('Canvas text measurement is unavailable.');
@@ -228,7 +239,7 @@ export function buildJpg(page, selected, part, totalParts, date = new Date(), lo
   context.fillRect(0, 0, layout.width, layout.height);
   for (const command of layout.commands) {
     if (command.type === 'text') {
-      context.font = `${command.weight} ${command.size}px system-ui, sans-serif`;
+      context.font = `${command.weight} ${command.size}px ${FONT}`;
       context.fillStyle = '#3B2A20';
       context.fillText(command.text, command.x, command.y);
     } else if (command.type === 'card') {

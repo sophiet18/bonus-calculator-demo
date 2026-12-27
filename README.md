@@ -20,11 +20,15 @@ This public portfolio demo is independently fictional. It illustrates how severa
 
 Edits stay in the current browser session. Editing any input clears the results and disables exports until recalculation.
 
+Use **English / 繁體中文** to switch languages. Switching preserves edited inputs and the current report selection.
+
 The JPG panel starts with all agents selected. Clear the selection or choose individual agents; at least one must be selected. Images are prepared in advance, so wait for **Preparing image...** to finish. More than four selected agents produce multiple numbered images; sharing sends all parts together, while downloading requests each file separately (your browser may ask permission for multiple downloads). Single-agent reports contain only that person's information; multi-agent summaries cover the full selection. CSV is separate and always includes the full calculated team.
 
 File sharing requires HTTPS (localhost is normally a secure development context) and a browser that supports sharing files through the Web Share API. If it is unavailable, the panel offers **Download JPG** instead. Available share destinations depend on the device and installed apps.
 
 Every JPG has a tiled fictional-demo watermark with a Hong Kong timestamp and, for single-agent reports, the recipient's name and ID. It discourages copying and helps trace images but does not prevent screenshots, cropping or retyping.
+
+The page uses Noto Sans and Noto Sans HK from Google Fonts, with system fonts as page fallbacks. JPG export requires the Noto fonts to load and reports an error instead of exporting with a fallback; an internet connection to Google Fonts is therefore required for JPG export.
 
 ## Fictional rules
 
@@ -104,6 +108,8 @@ npm test
 | `calculator.js` | Input validation, gates, integer-cent calculations, messages, and CSV generation |
 | `app.js` | Sample editing, selection, results, image preparation, sharing, and downloads |
 | `report.js` | Testable report layout, pagination, watermarking, and JPG rendering |
+| `i18n.js` | Chinese dynamic text, names, number formatting, and static language switching |
+| `i18n.test.js` | Static translation round-trip and Chinese result formatting tests |
 | `calculator.test.js` | Automated tests for rules, thresholds, rounding, validation, messages, and CSV |
 | `report.test.js` | Automated tests for selection, layout, pagination, watermarking, and JPG encoding |
 | `package.json` | ES-module project metadata and the `npm test` command |
@@ -116,6 +122,8 @@ This is a fictional prototype, not payroll advice or a production compensation s
 
 The code was developed with AI-assisted tools. The implementation and rule examples are for this fictional demo.
 
-**Verification status:** `npm test` (`node --test`): 21 automated tests passed, including the 13 existing calculator tests. In desktop Chromium, eligible Avery, ineligible Riley and a four-agent JPG were downloaded and visually inspected. Figures, gate summaries, reply prompts, and watermarks were readable; no clipped or overlapping report text was observed. The on-screen Riley and Avery cards were checked for the route/shortfall summary and separate message parts. Previous Chromium checks exercised selection, the empty-selection state and unsupported-sharing fallback; a mocked Web Share API checked a two-part file-only call, cancellation and failure, without opening a native share sheet. This was not a physical-device or cross-browser test. Native share destinations, actual multiple downloads, spreadsheet compatibility, and comprehensive keyboard/accessibility checks have not been verified.
+Static page translations live on their elements in `index.html` as `data-zh`; the original English text is retained for switching back. Use separate child elements for independently translated text in mixed markup, and `data-zh-aria` for translated `aria-label` attributes. JavaScript-generated Chinese text lives in `i18n.js`.
+
+**Verification:** `npm test` exercises the calculator, translations, report layout, and font-failure behavior. A local Chromium check covered language switching, result text, selection preservation, and the font-load error. Google Fonts could not be reached in that environment, so actual Chinese JPGs, their font rendering, overlap, and watermarks were not visually verified. Native sharing, physical devices, cross-browser behavior, and spreadsheet compatibility were not checked.
 
 © 2026 Sophie Tai. Prototype. All rights reserved.
