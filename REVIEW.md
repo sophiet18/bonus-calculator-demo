@@ -1,1 +1,1 @@
-Review status: all six automated Node.js tests passed. Browser, accessibility, spreadsheet, and PNG visual checks remain pending. No files have been pushed or deployed. README status wording was updated to reflect the completed automated run. Application source is unchanged from the uploaded files.
+Review status: `npm test` (`node --test calculator.test.js`) passed all 13 automated tests. Browser, mobile, JPG export, spreadsheet, and accessibility checks are not yet verified for this version. No files have been pushed or deployed.

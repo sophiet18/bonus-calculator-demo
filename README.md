@@ -1,102 +1,113 @@
-# Bonus Calculator Demo
-### Bonus, Explained.
+# Bonus, Explained.
 
-Designed by Sophie Tai · Built with Perplexity.
+**A fictional bonus-calculation prototype** · Plain HTML, CSS, and ES-module JavaScript · No build step
 
-> **At a glance:** A fictional-data prototype showing how I turn a rule-based admin task (checking inputs, applying eligibility rules, explaining results, exporting a report) into a small, testable web tool.
-> **Stack:** HTML, CSS, JavaScript · 6 automated tests · Hosted on Vercel
-> **Try it:** [Live demo](https://bonus-calculator-demo.vercel.app/) · Sample data only
+[Open the live demo](https://bonus-calculator-demo.vercel.app/). Use only its fictional sample team; do not enter real employee or company information.
 
-A core administrative workflow prototype: load fictional data, apply consistent rules, understand results, and export a report.
+## Why I built this
 
-## Live demo
+I first made a version of this as an internal tool for a commission-based insurance sales team, before the administration team released its own official calculator. It was for team internal use only. The real scheme had several moving parts, so working it out by hand was slow and error-prone.
 
-[Open Bonus, Explained.](https://bonus-calculator-demo.vercel.app/)
+This public portfolio demo is independently fictional. It illustrates how several entry gates, combined credit, tiered rates, and role-based exceptions contribute to a bonus rather than reducing the result to one unexplained number. It does not contain or reproduce the real scheme.
 
-Use fictional sample data only. Changes are not saved.
+## How to use it
 
-## Interface walkthrough
+1. Select **Load sample data**.
+2. Change a sample person's role, net cases, H&P cases, life AFYP, general NSC, or persistency.
+3. Select **Calculate bonuses**. The page scrolls to the result summary.
+4. Review the gates, rate, bonus, and next-step explanation for each person.
+5. Export the fictional results as CSV or JPG.
 
-### Opening screen
-
-![Opening screen of Bonus, Explained.](Screenshot_20261031_232609_Firefox.jpg)
-
-Opening screen introducing the fictional administrative workflow prototype.
-
-### Sample data loaded
-
-![Calculator with fictional employee data loaded before calculation](Screenshot_20261031_232709_Firefox.jpg)
-
-Sample data loaded for six fictional employees, ready for input adjustments and bonus calculation.
-
-These are interface screenshots, not a full-page capture or an exported report. An exported report image is not included in this README.
-
-## Verification status
-
-Six automated Node.js tests passed in the initial review. Supplied calculator screenshots and an example exported report have been visually reviewed. This is not complete end-to-end browser verification. CSV spreadsheet compatibility, invalid-input browser behaviour, keyboard navigation, and broader browser checks remain pending.
-
-## The problem
-Rule-based administration involves checking inputs, calculating eligibility, explaining outcomes, and preparing reports. This prototype brings those steps into one small workflow rather than attempting to become a payroll product. No measured time savings or accuracy improvements are claimed.
-
-## Try it locally
-Serve the repository with a static server, for example `python -m http.server 8000`, then open `http://localhost:8000`. JavaScript modules require a server rather than directly opening the HTML file.
-
-Load the sample team, edit revenue or quality, calculate, and export CSV or PNG. No package installation is required for the browser app. Inputs remain in memory; refreshing clears changes.
-
-## Core workflow
-- Six fictional employees with first names and sample IDs.
-- Decimal eligible project revenue and quality scores.
-- Validation, eligibility explanations, and group totals.
-- CSV containing inputs, rates, bonuses, explanations, period, rule version, and total.
-- PNG report generated using browser Canvas, not a device screenshot; all six records are included regardless of screen position.
-- Editing inputs clears results and disables exports until recalculation.
+Edits stay in the current browser session. Editing any input clears the results and disables exports until recalculation.
 
 ## Fictional rules
-Example Office Services · September 2026 · HKD · `demo-2.0`.
 
-| Quality | Eligible revenue | Rate |
-|---|---|---:|
-| Below 90 | Any | 0% |
-| At least 90 | Below HK$100,000.00 | 0% |
-| At least 90 | HK$100,000.00 to below HK$500,000.00 | 8% |
-| At least 90 | HK$500,000.00 or more | 12% |
+Rule version `demo-3.0` · Year-end 2026 · HKD
 
-The selected rate applies to all revenue, not just the amount above a threshold. Currency accepts two decimal places and is converted to integer cents. Each bonus is rounded to cents, half-cent ties up, before summing. These rates do not generate exact half-cent ties. Revenue is limited to HK$1,000,000,000.00 per record for bounded arithmetic, not as a payout cap. Quality accepts 0–100 with at most one decimal place. Enter amounts without commas or currency symbols.
+Terms: **NSC** means net sales credit; **AFYP** means annualised first-year premium; **H&P** means health products.
 
-Expected bonuses: Avery HK$0.00; Jordan HK$8,000.00; Casey HK$34,301.24; Morgan HK$60,000.00; Riley HK$0.00; Taylor HK$149,481.47. Expected total: HK$251,782.71; four eligible employees.
+### Entry gates
 
-## Design and possible adaptations
-Plain HTML, CSS, and modular JavaScript separate rules, calculations, and interaction. The interface uses navy, maroon accents, and white text; the report uses a white body with matching accents. Record text is rendered with DOM text properties. CSV quoting and formula-like text handling are included, but spreadsheet-specific checks remain necessary.
+| Role | Persistency | Net cases | Product route |
+|---|---:|---:|---|
+| Agent | At least 88% | At least 10 | At least one route below |
+| Senior Manager and above | At least 80% | Waived | Waived |
 
-Possible adaptations—not implemented—include role-based eligibility, service-period adjustments, alternative qualification routes, approved exceptions, reporting periods, and custom report fields. Each needs separate requirements and verification.
+| Agent product route | Fictional threshold |
+|---|---|
+| Life | Life AFYP at least HK$80,000.00 |
+| Health | At least 8 H&P cases |
+| Balanced | Life AFYP at least HK$40,000.00 and at least 4 H&P cases |
 
-## My role and development tools
-I defined the administrative problem, confidentiality boundaries, workflow, sample-data requirements, and visual direction. I used Perplexity to help translate those requirements into code, draft documentation and test cases, and run automated checks.
+### Combined NSC tiers
 
-The prototype uses HTML, CSS, and JavaScript, with GitHub for version control and Vercel for hosting. I reviewed the proposed scope and changes before publication. I do not claim every line was manually written. Perplexity ran the six automated tests and visually reviewed supplied screenshots and a sample report; full browser and export verification remains pending.
+Combined NSC is life AFYP plus general NSC. The highest reached rate applies to **all** combined NSC, not only the credit above the tier threshold. If someone is not eligible, their rate is 0%.
 
-## Files and verification
-`index.html` and `styles.css`: interface. `rules.js`: fictional configuration and samples. `calculator.js`: validation, integer-cent calculations, CSV. `app.js`: interaction and PNG rendering. `calculator.test.js`: tests. `package.json`: ES modules and test command.
+| Combined NSC from | Rate |
+|---:|---:|
+| HK$0.00 | 0% |
+| HK$100,000.00 | 8% |
+| HK$150,000.00 | 10% |
+| HK$200,000.00 | 12% |
+| HK$250,000.00 | 15% |
+| HK$300,000.00 | 18% |
+| HK$350,000.00 | 21% |
+| HK$400,000.00 | 24% |
+| HK$500,000.00 or more | 28% |
 
-With Node.js 20+ installed, run `npm test`. Six initial tests passed, covering sample outputs, totals, revenue and quality boundaries, rounding, invalid data, and basic CSV handling. This is not complete browser or security verification.
+Money inputs accept digits with no more than two decimal places and are capped at HK$1,000,000,000.00 per field. Persistency accepts 0–100 with at most one decimal place. Bonus calculations use integer cents and round half up; the total is the sum of individually rounded bonuses.
 
-Manual verification checklist:
-- [ ] Confirm six bonuses, four eligible employees, and HK$251,782.71 total through a complete browser run.
-- [ ] Check empty, negative, malformed, excessive-precision, and excessive-value inputs.
-- [ ] Confirm editing invalidates results and reset restores samples.
-- [ ] Compare screen, CSV, and PNG results and decimal cents.
-- [ ] Check full PNG content, readability, and download behaviour across intended browsers.
-- [ ] Open CSV in the intended spreadsheet application.
-- [ ] Check keyboard navigation, focus, announcements, narrow screens, and console errors.
+## Sample team
 
-Visual review of supplied images does not mark these full interaction checks complete.
+All rows below are fictional demonstration data.
 
-## Ownership and reuse
-This project is published for portfolio review and demonstration. No open-source licence is granted. Except where permitted by applicable law or GitHub's terms, permission is required to reproduce, redistribute, or adapt protected project materials. Please do not present this project as your own work.
+| ID | First name | Role | Net cases | H&P cases | Life AFYP (HKD) | General NSC (HKD) | Persistency | Bonus (HKD) |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| EX-001 | Avery | Agent | 14 | 2 | 210,000.00 | 40,000.00 | 93.5% | 37,500.00 |
+| EX-002 | Jordan | Agent | 12 | 11 | 30,000.00 | 150,000.00 | 90.0% | 18,000.00 |
+| EX-003 | Casey | Agent | 11 | 5 | 45,000.00 | 90,000.00 | 89.0% | 10,800.00 |
+| EX-004 | Morgan | Agent | 8 | 9 | 200,000.00 | 100,000.00 | 95.0% | 0.00 |
+| EX-005 | Riley | Agent | 15 | 4 | 60,000.00 | 250,000.00 | 87.5% | 0.00 |
+| EX-006 | Taylor | Senior Manager and above | 4 | 1 | 150,000.00 | 240,000.00 | 81.0% | 81,900.00 |
+| EX-007 | Sam | Senior Manager and above | 20 | 6 | 180,000.00 | 150,000.00 | 79.5% | 0.00 |
+| EX-008 | Quinn | Agent | 18 | 6 | 520,000.00 | 180,000.00 | 96.0% | 196,000.00 |
 
-Project attribution: Sophie Tai, built with Perplexity. This notice does not claim exclusive rights over unprotectable ideas, mathematical concepts, third-party materials, or material not eligible for copyright protection. Attribution and reuse notices do not technically prevent copying or override GitHub's public-repository permissions. The name has not been checked for trademark availability.
+**Fictional expected total:** HK$344,200.00 across 5 eligible agents.
 
-## Privacy and limitations
-All rules and samples are fictional and independently authored for the demo. No private work-repository files were copied. Do not enter real employee data. The app has no database, persistence, analytics, external calculation API, authentication, approvals, or audit history. Hosting providers may retain normal access logs; downloaded reports remain on the visitor's device.
+## Run locally
 
-This is not payroll software, compensation advice, or a production-ready employee system. Tax and statutory entitlements are not calculated. Browser-visible rules are not confidential. PNG exports are fixed-layout reports for the six-record demo, not an unlimited reporting engine.
+The browser app has no package installation or build step. From the repository directory, start a static server:
+
+```sh
+python3 -m http.server 8000
+```
+
+Open <http://localhost:8000>. To run the automated calculator tests with Node.js:
+
+```sh
+npm test
+```
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | Page content, workflow guide, sample input container, and rule explanation |
+| `styles.css` | Warm light theme, responsive card layouts, and visible focus styles |
+| `rules.js` | Fictional sample team, thresholds, tiers, period, and rule version |
+| `calculator.js` | Input validation, gates, integer-cent calculations, messages, and CSV generation |
+| `app.js` | Sample editing, results rendering, focus management, downloads, and JPG report rendering |
+| `calculator.test.js` | Automated tests for rules, thresholds, rounding, validation, messages, and CSV |
+| `package.json` | ES-module project metadata and the `npm test` command |
+
+## Limitations
+
+This is a fictional prototype, not payroll advice or a production compensation system. It has no database, sign-in, approval workflow, persistence, audit history, or connection to an external calculator. Browser-visible rules are not confidential. Report exports contain fictional sample inputs and calculation results; verify them before sharing. The calculations do not include taxes, statutory entitlements, or any real compensation scheme.
+
+## Development and verification
+
+The code was developed with AI-assisted tools. The implementation and rule examples are for this fictional demo.
+
+**Verification status:** `npm test` (`node --test calculator.test.js`): 13 automated tests passed. Browser, mobile, JPG export, spreadsheet, and accessibility checks are not yet verified for this version.
+
+© 2026 Sophie Tai. Prototype. All rights reserved.

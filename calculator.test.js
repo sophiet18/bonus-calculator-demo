@@ -1,8 +1,146 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {samples} from './rules.js';import {calculate,parseCents,makeCSV,csvCell} from './calculator.js';
-const calc=(revenue,quality='90')=>calculate({id:'EX',name:'Avery',revenue,quality});
-test('samples and total',()=>{const r=samples.map(calculate);assert.deepEqual(r.map(x=>x.bonusCents),[0,800000,3430124,6000000,0,14948147]);assert.equal(r.reduce((s,x)=>s+x.bonusCents,0),25178271);assert.equal(r.filter(x=>x.eligible).length,4);});
-test('cent precision and thresholds',()=>{assert.equal(parseCents('0.01'),1);assert.equal(calc('99999.99').bonusCents,0);assert.equal(calc('100000').bonusCents,800000);assert.equal(calc('499999.99').rate,8);assert.equal(calc('500000').rate,12);});
-test('quality boundaries',()=>{assert.equal(calc('500000','89.9').bonusCents,0);assert.equal(calc('500000','90').bonusCents,6000000);assert.equal(calc('500000','90.1').bonusCents,6000000);});
-test('rounding below and above half a cent',()=>{assert.equal(calc('100000.06').bonusCents,800000);assert.equal(calc('100000.07').bonusCents,800001);});
-test('reject invalid data',()=>{for(const v of ['','-1','1.234','NaN','Infinity','1e6','1,000','1000000000.01'])assert.throws(()=>parseCents(v));for(const q of ['','-1','100.1','90.01','NaN'])assert.throws(()=>calc('500000',q));});
-test('CSV quoting and formula handling',()=>{assert.equal(csvCell('a"b'),'"a""b"');assert.ok(csvCell('=1+1').includes("'="));const csv=makeCSV(samples.map(calculate));assert.ok(csv.includes('251782.71'));assert.ok(csv.includes('149481.47'));assert.ok(csv.includes('demo-2.0'));});
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { samples, rules } from './rules.js';
+import { calculate, parseCents, makeCSV, csvCell, money } from './calculator.js';
+
+const agent = overrides => ({
+  id: 'EX-TEST',
+  name: 'Avery',
+  role: 'Agent',
+  netCases: '10',
+  hpCases: '0',
+  lifeAfyp: '80000.00',
+  generalNsc: '20000.00',
+  persistency: '88.0',
+  ...overrides
+});
+
+test('fictional sample bonuses, eligible count, and total', () => {
+  const results = samples.map(calculate);
+  assert.deepEqual(results.map(result => result.bonusCents), [
+    3750000, 1800000, 1080000, 0, 0, 8190000, 0, 19600000
+  ]);
+  assert.match(results[0].gates[2].label, /Life route/);
+  assert.match(results[1].gates[2].label, /Health route/);
+  assert.match(results[2].gates[2].label, /Balanced route/);
+  assert.equal(results.reduce((sum, result) => sum + result.bonusCents, 0), 34420000);
+  assert.equal(results.filter(result => result.eligible).length, 5);
+});
+
+test('agent persistency gate passes at 88.0 and fails at 87.9', () => {
+  assert.equal(calculate(agent({ persistency: '88.0' })).eligible, true);
+  const below = calculate(agent({ persistency: '87.9' }));
+  assert.equal(below.eligible, false);
+  assert.match(below.message, /0\.1 more persistency points/);
+});
+
+test('agent net-case gate passes at 10 and fails at 9', () => {
+  assert.equal(calculate(agent({ netCases: '10' })).eligible, true);
+  const below = calculate(agent({ netCases: '9' }));
+  assert.equal(below.eligible, false);
+  assert.match(below.message, /1 more net case/);
+});
+
+test('Life route passes at HK$80,000 and fails one cent below', () => {
+  assert.equal(calculate(agent({ lifeAfyp: '80000.00' })).gates[2].status, 'met');
+  assert.equal(calculate(agent({ lifeAfyp: '79999.99' })).gates[2].status, 'not met');
+});
+
+test('Health route passes at 8 H&P cases and fails at 7', () => {
+  assert.equal(calculate(agent({ lifeAfyp: '0.00', hpCases: '8' })).gates[2].status, 'met');
+  assert.equal(calculate(agent({ lifeAfyp: '0.00', hpCases: '7' })).gates[2].status, 'not met');
+});
+
+test('Balanced route needs at least HK$40,000 AFYP and 4 H&P cases', () => {
+  assert.equal(calculate(agent({ lifeAfyp: '40000.00', hpCases: '4' })).gates[2].status, 'met');
+  assert.equal(calculate(agent({ lifeAfyp: '39999.99', hpCases: '4' })).gates[2].status, 'not met');
+  assert.equal(calculate(agent({ lifeAfyp: '40000.00', hpCases: '3' })).gates[2].status, 'not met');
+});
+
+test('senior roles need 80 persistency and waive case and product gates', () => {
+  const senior = overrides => calculate(agent({
+    role: 'Senior Manager and above',
+    netCases: '0',
+    hpCases: '0',
+    lifeAfyp: '0.00',
+    persistency: '80.0',
+    ...overrides
+  }));
+  const passing = senior({});
+  assert.equal(passing.eligible, true);
+  assert.deepEqual(passing.gates.map(gate => gate.status), ['met', 'waived', 'waived']);
+  assert.equal(senior({ persistency: '79.9' }).eligible, false);
+  assert.equal(senior({ netCases: '999', hpCases: '999', lifeAfyp: '0.00' }).eligible, true);
+});
+
+test('every combined NSC tier boundary selects its all-credit rate', () => {
+  const boundaries = [
+    [99999.99, 0], [100000, 8], [149999.99, 8], [150000, 10],
+    [199999.99, 10], [200000, 12], [249999.99, 12], [250000, 15],
+    [299999.99, 15], [300000, 18], [349999.99, 18], [350000, 21],
+    [399999.99, 21], [400000, 24], [499999.99, 24], [500000, 28],
+    [750000, 28]
+  ];
+  for (const [combined, expectedRate] of boundaries) {
+    const result = calculate(agent({ lifeAfyp: combined.toFixed(2), generalNsc: '0.00' }));
+    assert.equal(result.rate, expectedRate, `rate at combined NSC ${combined}`);
+  }
+  assert.equal(rules.tiers.at(-1).rate, 28);
+});
+
+test('Taylor has next-rate guidance and Quinn is at the top rate', () => {
+  const taylor = calculate(samples[5]);
+  assert.match(taylor.message, /HK\$10,000\.00 NSC away from 24%/);
+  assert.match(taylor.message, /\+HK\$14,100\.00/);
+  const quinn = calculate(samples[7]);
+  assert.equal(quinn.nextRate, '');
+  assert.equal(quinn.nscToNextRateCents, '');
+  assert.equal(quinn.message, 'You have reached the top rate of 28% (HK$196,000.00).');
+});
+
+test('ineligible messages explain Morgan and Riley shortfalls', () => {
+  const morgan = calculate(samples[3]);
+  assert.match(morgan.message, /2 more net cases/);
+  assert.match(morgan.message, /Once eligible, HK\$300,000\.00 NSC would pay 18% \(HK\$54,000\.00\)/);
+  const riley = calculate(samples[4]);
+  assert.match(riley.message, /0\.5 more persistency points/);
+  assert.match(riley.message, /HK\$310,000\.00 NSC would pay 18%/);
+});
+
+test('rounds a half-cent up to a whole cent', () => {
+  const result = calculate(agent({ lifeAfyp: '250000.10', generalNsc: '0.00' }));
+  assert.equal(result.rate, 15);
+  assert.equal(result.bonusCents, 3750002);
+});
+
+test('money parsing rejects malformed values and enforces the cap', () => {
+  assert.equal(parseCents('0.01'), 1);
+  assert.equal(parseCents('1000000000.00'), 100000000000);
+  for (const value of ['', ' ', '-1', '+1', '1.234', '1,000', '1e6', 'NaN', 'Infinity', '1000000000.01']) {
+    assert.throws(() => parseCents(value), undefined, `reject amount ${JSON.stringify(value)}`);
+  }
+  for (const value of ['', '-1', '1.5', '1e2', 'NaN']) {
+    assert.throws(() => calculate(agent({ netCases: value })), undefined, `reject net cases ${JSON.stringify(value)}`);
+  }
+  for (const value of ['', '-1', '100.1', '90.01', 'NaN', '1e2']) {
+    assert.throws(() => calculate(agent({ persistency: value })), undefined, `reject persistency ${JSON.stringify(value)}`);
+  }
+  assert.throws(() => calculate(agent({ role: 'Team Lead' })), /Role must be Agent or Senior Manager and above/);
+});
+
+test('CSV has BOM, CRLF, quoted cells, formula guard, expected total, and fictional columns', () => {
+  assert.equal(csvCell('a"b'), '"a""b"');
+  assert.equal(csvCell('=1+1'), '"\'=1+1"');
+  assert.equal(csvCell('\t=1+1'), '"\'\t=1+1"');
+  const results = samples.map(calculate);
+  results[0].name = '=HYPERLINK("https://example.invalid","Avery")';
+  const csv = makeCSV(results);
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.ok(csv.includes('\r\n'));
+  assert.ok(csv.includes('"Fictional marker"'));
+  assert.ok(csv.includes('"Persistency (%)"'));
+  assert.ok(csv.includes('"\'=HYPERLINK(""https://example.invalid"",""Avery"")"'));
+  assert.ok(csv.includes('"344200.00"'));
+  assert.ok(csv.includes('"demo-3.0"'));
+  assert.equal(money(34420000), 'HK$344,200.00');
+});
