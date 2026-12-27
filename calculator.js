@@ -4,6 +4,7 @@ export const money = cents => `HK$${(cents / 100).toLocaleString('en-HK', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2
 })}`;
+export const EMPHASIS = 'Settle here, or make the run.';
 
 export function parseCents(value) {
   const text = String(value ?? '');
@@ -59,24 +60,50 @@ function productShortfall(lifeAfypCents, hpCases) {
   return `close any one: ${life}; ${health}; ${balanced}`;
 }
 
-function gateMessage(gate) {
-  if (gate.status === 'waived') return `Waived: ${gate.label}`;
-  return `${gate.status === 'met' ? 'Met' : 'Not met'}: ${gate.label}`;
-}
-
-function resultMessage(result, eligibleRate, nextTier) {
+function resultMessageParts(result, eligibleRate, nextTier) {
   if (result.eligible) {
-    if (!nextTier) return `You have reached the top rate of ${result.rate}% (${money(result.bonusCents)}).`;
+    if (!nextTier) return [`You have reached the top rate of ${result.rate}% (${money(result.bonusCents)}).`];
     const gap = nextTier.thresholdCents - result.combinedNscCents;
     const nextBonus = roundedBonus(nextTier.thresholdCents, nextTier.rate);
     const uplift = nextBonus - result.bonusCents;
-    return `You already have ${result.rate}% (${money(result.bonusCents)}). You are ${money(gap)} NSC away from ${nextTier.rate}%, which would lift your bonus to at least ${money(nextBonus)} (+${money(uplift)}). Settle here, or make the run.`;
+    return [
+      `You already have ${result.rate}% (${money(result.bonusCents)}).`,
+      `You are ${money(gap)} NSC away from ${nextTier.rate}%, which would lift your bonus to at least ${money(nextBonus)} (+${money(uplift)}).`,
+      EMPHASIS
+    ];
   }
   const shortfalls = result.gates
     .filter(gate => gate.status === 'not met')
     .map(gate => gate.shortfall);
   const hypotheticalBonus = roundedBonus(result.combinedNscCents, eligibleRate);
-  return `Not yet eligible. To qualify: ${shortfalls.join('; ')}. Once eligible, ${money(result.combinedNscCents)} NSC would pay ${eligibleRate}% (${money(hypotheticalBonus)}).`;
+  return [
+    `Not yet eligible. To qualify: ${shortfalls.join('; ')}.`,
+    `Once eligible, ${money(result.combinedNscCents)} NSC would pay ${eligibleRate}% (${money(hypotheticalBonus)}).`
+  ];
+}
+
+function compactGates(result, routes) {
+  if (result.eligible) {
+    if (result.role !== 'Agent') {
+      return [{ text: `Entry gates met · Senior role: only persistency of ${rules.senior.persistencyMinimum}% or more required` }];
+    }
+    const [first, ...others] = routes;
+    return [{
+      text: `All entry gates met · Qualified through the ${first} route${others.length ? ` (also met: ${others.map(route => `${route} route`).join(', ')})` : ''}`,
+      bold: `${first} route`
+    }];
+  }
+  const names = ['persistency', 'net cases', 'product route'];
+  const met = result.gates.flatMap((gate, index) => gate.status === 'met' ? [names[index]] : []);
+  const lines = met.length ? [{ text: `Met: ${met.join(', ')}` }] : [];
+  result.gates.forEach((gate, index) => {
+    if (gate.status !== 'not met') return;
+    const detail = index === 0
+      ? `${((result.role === 'Agent' ? rules.agent.persistencyMinimum : rules.senior.persistencyMinimum) - result.persistency).toFixed(1)} more points needed`
+      : index === 1 ? `${rules.agent.netCasesMinimum - result.netCases} more needed` : gate.shortfall;
+    lines.push({ text: `Not met: ${gate.label} (${detail})` });
+  });
+  return lines;
 }
 
 export function calculate(record) {
@@ -140,9 +167,15 @@ export function calculate(record) {
     gates,
     nextRate: eligible && nextTier ? nextTier.rate : '',
     nscToNextRateCents: eligible && nextTier ? nextTier.thresholdCents - combinedNscCents : '',
+    messageParts: [],
+    gateLines: [],
     message: ''
   };
-  result.message = resultMessage(result, eligibleRate, eligible ? nextTier : null);
+  const routes = [['Life', lifeRouteMet], ['Health', healthRouteMet], ['Balanced', balancedRouteMet]]
+    .filter(([, met]) => met).map(([name]) => name);
+  result.gateLines = compactGates(result, routes);
+  result.messageParts = resultMessageParts(result, eligibleRate, eligible ? nextTier : null);
+  result.message = result.messageParts.join(' ');
   return result;
 }
 
@@ -168,7 +201,7 @@ export function makeCSV(results) {
       result.persistency.toFixed(1), result.eligible ? 'Yes' : 'No', result.rate,
       (result.bonusCents / 100).toFixed(2), result.nextRate,
       result.nscToNextRateCents === '' ? '' : (result.nscToNextRateCents / 100).toFixed(2),
-      result.message
+      [...result.gateLines.map(line => line.text), result.message].join('; ')
     ]);
   }
   const total = results.reduce((sum, result) => sum + result.bonusCents, 0);

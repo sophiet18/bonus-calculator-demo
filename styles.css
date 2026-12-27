@@ -285,16 +285,24 @@ button:disabled {
 
 .result-gates {
   margin: 12px 0;
-  padding-left: 1.3rem;
 }
 
-.result-gates li {
+.result-gates p {
   margin: 3px 0;
 }
 
-.result-message {
+.result-message p {
+  margin: 0 0 0.3em;
+}
+
+.result-message p:last-child {
   margin-bottom: 0;
-  font-weight: 600;
+}
+
+.result-message p.message-emphasis {
+  margin: 0.6em 0;
+  font-size: 1.15em;
+  font-weight: 700;
 }
 
 .step-grid {

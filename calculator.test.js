@@ -106,6 +106,50 @@ test('ineligible messages explain Morgan and Riley shortfalls', () => {
   assert.match(riley.message, /HK\$310,000\.00 NSC would pay 18%/);
 });
 
+test('message parts preserve the original joined explanations', () => {
+  const avery = calculate(samples[0]);
+  assert.deepEqual(avery.messageParts, [
+    'You already have 15% (HK$37,500.00).',
+    'You are HK$50,000.00 NSC away from 18%, which would lift your bonus to at least HK$54,000.00 (+HK$16,500.00).',
+    'Settle here, or make the run.'
+  ]);
+  const quinn = calculate(samples[7]);
+  assert.deepEqual(quinn.messageParts, ['You have reached the top rate of 28% (HK$196,000.00).']);
+  const morgan = calculate(samples[3]);
+  assert.deepEqual(morgan.messageParts, [
+    'Not yet eligible. To qualify: 2 more net cases.',
+    'Once eligible, HK$300,000.00 NSC would pay 18% (HK$54,000.00).'
+  ]);
+  for (const result of [avery, quinn, morgan]) assert.equal(result.message, result.messageParts.join(' '));
+});
+
+test('compact gates describe routes, senior exceptions and unmet shortfalls', () => {
+  for (const [index, route] of [[0, 'Life'], [1, 'Health'], [2, 'Balanced']]) {
+    const [line] = calculate(samples[index]).gateLines;
+    assert.equal(line.text, `All entry gates met · Qualified through the ${route} route`);
+    assert.equal(line.bold, `${route} route`);
+  }
+  const multiple = calculate(agent({ hpCases: '8' }));
+  assert.deepEqual(multiple.gateLines, [{
+    text: 'All entry gates met · Qualified through the Life route (also met: Health route, Balanced route)',
+    bold: 'Life route'
+  }]);
+  assert.deepEqual(calculate(samples[5]).gateLines.map(line => line.text), [
+    'Entry gates met · Senior role: only persistency of 80% or more required'
+  ]);
+  const morgan = calculate(samples[3]);
+  assert.deepEqual(morgan.gateLines.map(line => line.text), [
+    'Met: persistency, product route',
+    'Not met: Net cases at least 10 (2 more needed)'
+  ]);
+  const none = calculate(agent({ persistency: '80', netCases: '0', hpCases: '0', lifeAfyp: '0' }));
+  assert.equal(none.gateLines.length, 3);
+  assert.ok(none.gateLines.every(line => line.text.startsWith('Not met:')));
+  assert.match(none.gateLines[2].text, /close any one: Life route:/);
+  const csv = makeCSV([morgan]);
+  assert.ok(csv.includes(`${morgan.gateLines.map(line => line.text).join('; ')}; ${morgan.message}`));
+});
+
 test('rounds a half-cent up to a whole cent', () => {
   const result = calculate(agent({ lifeAfyp: '250000.10', generalNsc: '0.00' }));
   assert.equal(result.rate, 15);

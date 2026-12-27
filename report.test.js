@@ -80,6 +80,35 @@ test('watermarks distinguish single recipient from all multi-agent parts', () =>
   }
 });
 
+test('layout keeps message parts distinct and emphasizes the final line', () => {
+  const selected = [results[0]];
+  const layout = layoutPage(selected, selected, 1, 1, measure);
+  const texts = layout.commands.filter(command => command.type === 'text');
+  const first = texts.find(command => command.text.startsWith('You already have'));
+  const second = texts.find(command => command.text.startsWith('You are'));
+  const emphasis = texts.find(command => command.text === 'Settle here, or make the run.');
+  assert.ok(first && second && emphasis);
+  assert.ok(second.y > first.y + first.size * 1.25);
+  assert.ok(emphasis.y > second.y);
+  assert.equal(emphasis.weight, 700);
+  assert.equal(emphasis.size, layout.base * 1.15);
+  const emphasisIndex = texts.indexOf(emphasis);
+  const preceding = texts[emphasisIndex - 1];
+  assert.ok(emphasis.y - (preceding.y + preceding.size * 1.25) >= layout.base * 0.59);
+  assert.ok(layout.replyBox.y - (emphasis.y + emphasis.size * 1.25) >= layout.base * 0.59);
+  const bold = texts.find(command => command.text.trim() === 'Life route');
+  assert.equal(bold.weight, 700);
+  assert.ok(texts.some(command => command.text === 'FICTIONAL DEMONSTRATION DATA'));
+  assert.ok(texts.some(command => command.text === 'Year-end 2026 · HKD · demo-3.0'));
+  assert.ok(texts.some(command => command.text === 'Bonus, Explained. · © 2026 Sophie Tai'));
+  assert.ok(texts.some(command => command.text === 'Prototype · All rights reserved.'));
+  const multiRoute = calculate({ ...samples[0], hpCases: '8' });
+  const routeLayout = layoutPage([multiRoute], [multiRoute], 1, 1, measure);
+  const routeText = routeLayout.commands.filter(command => command.type === 'text');
+  assert.ok(routeText.some(command => command.weight === 700 && command.text.trim() === 'Life route'));
+  assert.ok(routeText.some(command => command.weight === 400 && command.text.includes('(also met:')));
+});
+
 test('each JPG is encoded with a tiled watermark after report content', async () => {
   const previousDocument = globalThis.document;
   const texts = [];

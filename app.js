@@ -1,5 +1,5 @@
 import { samples } from './rules.js';
-import { calculate, makeCSV, money } from './calculator.js';
+import { calculate, EMPHASIS, makeCSV, money } from './calculator.js';
 import { buildJpg, paginate, reportFilename, selectResults } from './report.js';
 
 const $ = id => document.getElementById(id);
@@ -116,17 +116,28 @@ function renderResults() {
     role.textContent = result.role;
     const detail = document.createElement('p');
     detail.textContent = `Combined NSC ${money(result.combinedNscCents)} · Rate ${result.rate}% · Bonus ${money(result.bonusCents)} · ${result.eligible ? 'Eligible' : 'Not eligible'}`;
-    const gateList = document.createElement('ul');
+    const gateList = document.createElement('div');
     gateList.className = 'result-gates';
-    for (const gate of result.gates) {
-      const item = document.createElement('li');
-      const status = gate.status === 'met' ? 'Met:' : gate.status === 'waived' ? 'Waived:' : 'Not met:';
-      item.textContent = `${status} ${gate.label}`;
+    for (const gate of result.gateLines) {
+      const item = document.createElement('p');
+      if (gate.bold) {
+        const index = gate.text.indexOf(gate.bold);
+        const strong = document.createElement('strong');
+        strong.textContent = gate.bold;
+        item.append(document.createTextNode(gate.text.slice(0, index)), strong, document.createTextNode(gate.text.slice(index + gate.bold.length)));
+      } else {
+        item.textContent = gate.text;
+      }
       gateList.append(item);
     }
-    const message = document.createElement('p');
+    const message = document.createElement('div');
     message.className = 'result-message';
-    message.textContent = result.message;
+    for (const part of result.messageParts) {
+      const line = document.createElement('p');
+      line.textContent = part;
+      if (part === EMPHASIS) line.className = 'message-emphasis';
+      message.append(line);
+    }
     card.append(heading, role, detail, gateList, message);
     $('results').append(card);
   }

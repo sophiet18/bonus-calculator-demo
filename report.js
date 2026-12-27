@@ -1,10 +1,9 @@
-import { money } from './calculator.js';
+import { EMPHASIS, money } from './calculator.js';
 import { rules } from './rules.js';
 
 export const WIDTH = 1080;
 const MARGIN = 48;
 const CONTENT = WIDTH - 2 * MARGIN;
-const FOOTER = 'Bonus, Explained. · © 2026 Sophie Tai · Prototype · All rights reserved.';
 const REPLY = 'Please reply to your manager: are you going to make the run?';
 
 export function selectResults(results, selectedIds) {
@@ -67,9 +66,53 @@ function makeLayout(page, selected, part, totalParts, context, base) {
       y += lineHeight;
     }
   };
+  const addGate = (gate, size, x, width) => {
+    if (!gate.bold) {
+      addText(gate.text, size, 400, x, width);
+      return;
+    }
+    const boldStart = gate.text.indexOf(gate.bold);
+    let runs = [];
+    const widthOf = (text, weight) => {
+      context.font = `${weight} ${size}px system-ui, sans-serif`;
+      return context.measureText(text).width;
+    };
+    const flush = () => {
+      let offset = 0;
+      for (const run of runs) {
+        commands.push({ type: 'text', text: run.text, x: x + offset, y, size, weight: run.weight, width: width - offset });
+        offset += widthOf(run.text, run.weight);
+      }
+      if (runs.length) y += size * 1.25;
+      runs = [];
+    };
+    const words = [
+      ...gate.text.slice(0, boldStart).match(/\S+/g).map(text => ({ text, weight: 400 })),
+      { text: gate.bold, weight: 700 },
+      ...(gate.text.slice(boldStart + gate.bold.length).match(/\S+/g) || []).map(text => ({ text, weight: 400 }))
+    ];
+    for (const word of words) {
+      const { text, weight } = word;
+      const addWord = () => {
+        const prefix = runs.length ? ' ' : '';
+        const last = runs.at(-1);
+        if (last && last.weight === weight) last.text += prefix + text;
+        else runs.push({ text: prefix + text, weight });
+      };
+      const previous = runs.map(run => ({ ...run }));
+      addWord();
+      if (runs.reduce((sum, run) => sum + widthOf(run.text, run.weight), 0) > width) {
+        runs = previous;
+        flush();
+        addWord();
+      }
+    }
+    flush();
+  };
   const single = selected.length === 1;
   addText('Example Office Services — Year-End Bonus Summary', base * 1.3, 700);
-  addText(`FICTIONAL DEMONSTRATION DATA · ${rules.period} · HKD · ${rules.version}`, base * 0.8);
+  addText('FICTIONAL DEMONSTRATION DATA', base * 0.8);
+  addText(`${rules.period} · HKD · ${rules.version}`, base * 0.8);
   if (!single) {
     const eligible = selected.filter(result => result.eligible).length;
     const total = selected.reduce((sum, result) => sum + result.bonusCents, 0);
@@ -93,11 +136,20 @@ function makeLayout(page, selected, part, totalParts, context, base) {
     } else {
       addText(`${result.eligible ? 'Eligible' : 'Not eligible'} · Bonus ${money(result.bonusCents)} · Combined NSC ${money(result.combinedNscCents)} · Rate ${result.rate}%`, base, 700, x, w);
     }
-    for (const gate of result.gates) {
-      const status = gate.status === 'met' ? 'Met' : gate.status === 'waived' ? 'Waived' : 'Not met';
-      addText(`${status}: ${gate.label}`, base * 0.9, 400, x, w);
+    for (const gate of result.gateLines) {
+      addGate(gate, base * 0.9, x, w);
     }
-    addText(result.message, base * 0.9, 400, x, w);
+    y += base * 0.2;
+    for (const [index, message] of result.messageParts.entries()) {
+      if (message === EMPHASIS) {
+        y += base * 0.6;
+        addText(message, base * 1.15, 700, x, w);
+        y += base * 0.6;
+      } else {
+        if (index) y += base * 0.2;
+        addText(message, base * 0.9, 400, x, w);
+      }
+    }
     y += base * 0.35;
     box.height = y - top;
     y += base * 0.35;
@@ -109,7 +161,8 @@ function makeLayout(page, selected, part, totalParts, context, base) {
   y += base * 0.4;
   replyBox.height = y - replyBox.y;
   y += base * 0.6;
-  addText(FOOTER, base * 0.8);
+  addText('Bonus, Explained. · © 2026 Sophie Tai', base * 0.8);
+  addText('Prototype · All rights reserved.', base * 0.8);
   return { width: WIDTH, height: Math.ceil(y + 28), base, commands, replyBox };
 }
 

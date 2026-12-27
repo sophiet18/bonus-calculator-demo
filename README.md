@@ -15,7 +15,7 @@ This public portfolio demo is independently fictional. It illustrates how severa
 1. Select **Load sample data**.
 2. Change a sample person's role, net cases, H&P cases, life AFYP, general NSC, or persistency.
 3. Select **Calculate bonuses**. The page scrolls to the result summary.
-4. Review the gates, rate, bonus, and next-step explanation for each person.
+4. Review the compact gate summary, rate, bonus, and separate next-step messages for each person.
 5. Export the full results as CSV, or choose agents under **Share or save the report** and use **Share image** or **Download JPG**.
 
 Edits stay in the current browser session. Editing any input clears the results and disables exports until recalculation.
@@ -116,6 +116,6 @@ This is a fictional prototype, not payroll advice or a production compensation s
 
 The code was developed with AI-assisted tools. The implementation and rule examples are for this fictional demo.
 
-**Verification status:** `npm test` (`node --test`): 18 automated tests passed, including the 13 existing calculator tests. In desktop Chromium, the calculation, selection, empty-selection state and unsupported-sharing fallback were exercised. A mocked Web Share API was used to check the file-only call with two parts, cancellation and failure messages; this did not open a native share sheet. Generated one-agent and four-agent JPGs were visually inspected together: figures and watermark were readable, and the reply boxes and footers did not overlap. The supplied sample agents' single and two-agent layouts were also checked against the target heights in Chromium. This was not a physical-device or cross-browser test. Native share destinations, actual multiple downloads, spreadsheet compatibility, and comprehensive keyboard/accessibility checks have not been verified.
+**Verification status:** `npm test` (`node --test`): 21 automated tests passed, including the 13 existing calculator tests. In desktop Chromium, eligible Avery, ineligible Morgan and a four-agent JPG were downloaded and visually inspected. Their figures and watermarks were readable, the emphasis line was visibly spaced where present, and no clipped or overlapping report text was observed. The on-screen Avery card was checked for the bold route and separate, spaced message parts. Previous Chromium checks exercised selection, the empty-selection state and unsupported-sharing fallback; a mocked Web Share API checked a two-part file-only call, cancellation and failure, without opening a native share sheet. This was not a physical-device or cross-browser test. Native share destinations, actual multiple downloads, spreadsheet compatibility, and comprehensive keyboard/accessibility checks have not been verified.
 
 © 2026 Sophie Tai. Prototype. All rights reserved.
