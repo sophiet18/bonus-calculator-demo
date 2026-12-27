@@ -1,6 +1,6 @@
 import { EMPHASIS, money, nscBreakdown } from './calculator.js';
 import { rules } from './rules.js';
-import { displayName, moneyZh, reportFontSample, z, zhPart, zhPrepared, zhRole, zhSummary } from './i18n.js';
+import { chineseMixedPrompt, chineseTimestamp, displayName, moneyZh, reportFontSample, z, zhPart, zhPrepared, zhRole, zhSummary } from './i18n.js';
 
 export const WIDTH = 1080;
 const MARGIN = 48;
@@ -95,10 +95,10 @@ export function watermarkText(page, part, totalParts, date = new Date(), locale 
   }).format(date);
   const recipient = totalParts === 1 && page.length === 1
     ? (locale === 'zh-HK'
-      ? `${zhPrepared(displayName(page[0], locale), page[0].id)} · ${time} ${z('hkt')}`
+      ? `${zhPrepared(displayName(page[0], locale), page[0].id)} · ${chineseTimestamp(date)}`
       : `Prepared for ${page[0].name} (${page[0].id}) · ${time} HKT`)
     : (locale === 'zh-HK'
-      ? `${z('preparedAt')} ${time} ${z('hkt')}${totalParts > 1 ? ` · ${zhPart(part, totalParts)}` : ''}`
+      ? `${chineseTimestamp(date)}${totalParts > 1 ? ` · ${zhPart(part, totalParts)}` : ''}`
       : `Prepared ${time} HKT${totalParts > 1 ? ` · Part ${part} of ${totalParts}` : ''}`);
   return [locale === 'zh-HK' ? z('watermark') : 'FICTIONAL DEMO · NOT FOR CIRCULATION', recipient];
 }
@@ -210,11 +210,11 @@ function makeLayout(page, selected, part, totalParts, context, base, locale = 'e
   const replyBox = { type: 'reply', x: MARGIN - 4, y, width: CONTENT + 8, height: 0 };
   commands.push(replyBox);
   y += base * 0.4;
-  const reply = locale === 'zh-HK'
-    ? (page.every(result => result.eligible)
-      ? z('replyEligible')
-      : z('replyIneligible'))
-    : (page.every(result => result.eligible) ? ELIGIBLE_REPLY : INELIGIBLE_REPLY);
+  const reply = selected.length > 1
+    ? (locale === 'zh-HK' ? chineseMixedPrompt() : 'Review each person’s result and next-step guidance in this report.')
+    : (locale === 'zh-HK'
+      ? (page[0].eligible ? z('replyEligible') : z('replyIneligible'))
+      : (page[0].eligible ? ELIGIBLE_REPLY : INELIGIBLE_REPLY));
   addText(reply, base, 700, MARGIN + 12, CONTENT - 24);
   y += base * 0.4;
   replyBox.height = y - replyBox.y;

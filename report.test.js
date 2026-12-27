@@ -27,7 +27,7 @@ test('Traditional Chinese layout uses approved report labels and names', () => {
   const selected = [calculate(samples[0], 'zh-HK')];
   const layout = layoutPage(selected, selected, 1, 1, measure, 'zh-HK');
   const text = layout.commands.filter(item => item.type === 'text').map(item => item.text).join(' ');
-  assert.match(text, /示範辦公服務 — 年終花紅摘要/);
+  assert.match(text, /示例辦公服務 — 年終花紅摘要/);
   assert.match(text, /虛構示範數據/);
   assert.match(text, /陳朗晴 · EX-001/);
   assert.match(text, /合計淨銷售額\(NSC\) HK\$250,000/);
@@ -126,6 +126,65 @@ test('watermarks distinguish single recipient from all multi-agent parts', () =>
     assert.match(text, new RegExp(`Part ${index + 1} of 2`));
     for (const result of results) assert.ok(!text.includes(result.name));
   }
+});
+
+test('Chinese watermark date uses Chinese year, month, day, and Hong Kong time', () => {
+  const date = new Date('2026-12-27T05:39:00Z');
+  assert.match(watermarkText([calculate(samples[0], 'zh-HK')], 1, 1, date, 'zh-HK')[1],
+    /為 陳朗晴 \(EX-001\) 準備 · 準備時間 2026年12月27日 13:39 香港時間/);
+  assert.match(watermarkText([calculate(samples[0], 'zh-HK')], 1, 2, date, 'zh-HK')[1],
+    /準備時間 2026年12月27日 13:39 香港時間 · 第 1 部分，共 2 部分/);
+});
+
+test('two-agent Chinese JPG encodes with neutral prompt and Chinese watermark', async () => {
+  const selected = [calculate(samples[0], 'zh-HK'), calculate(samples[3], 'zh-HK')];
+  const drawn = [];
+  const context = {
+    ...measure,
+    scale() {}, fillRect() {}, strokeRect() {}, save() {}, restore() {}, translate() {}, rotate() {},
+    fillText(text) { drawn.push(text); }
+  };
+  const previousDocument = globalThis.document;
+  globalThis.document = {
+    fonts: { load: async () => [{ status: 'loaded' }] },
+    createElement() {
+      return {
+        getContext: () => context,
+        toBlob(callback, type) { callback(new Blob(['report'], { type })); }
+      };
+    }
+  };
+  try {
+    const blob = await buildJpg(selected, selected, 1, 1, new Date('2026-12-27T05:39:00Z'), 'zh-HK');
+    assert.equal(blob.type, 'image/jpeg');
+    assert.ok(drawn.some(text => text === '請查看報告中每位代理人的個人結果及下一步建議。'));
+    assert.ok(drawn.some(text => text.startsWith('準備時間 2026年12月27日 13:39 香港時間')));
+    assert.ok(drawn.some(text => text === '虛構示範 · 不可流傳'));
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
+});
+
+test('multi-agent reports use a neutral prompt for mixed eligibility in both languages', () => {
+  const eligible = calculate(samples[0], 'zh-HK');
+  const ineligible = calculate(samples[3], 'zh-HK');
+  for (const locale of ['en', 'zh-HK']) {
+    const selected = [calculate(samples[0], locale), calculate(samples[3], locale)];
+    const layout = layoutPage(selected, selected, 1, 1, measure, locale);
+    const text = layout.commands.filter(command => command.type === 'text').map(command => command.text).join(' ');
+    assert.match(text, locale === 'zh-HK'
+      ? /請查看報告中每位代理人的個人結果及下一步建議。/
+      : /Review each person’s result and next-step guidance in this report\./);
+    assert.doesNotMatch(text, locale === 'zh-HK'
+      ? /請回覆上線經理會否補足上述差距/
+      : /Please reply to your manager about closing the gap/);
+    assert.ok(eligible.eligible && !ineligible.eligible);
+  }
+  const singleEligible = layoutPage([calculate(samples[0], 'zh-HK')], [calculate(samples[0], 'zh-HK')], 1, 1, measure, 'zh-HK');
+  const singleIneligible = layoutPage([calculate(samples[3], 'zh-HK')], [calculate(samples[3], 'zh-HK')], 1, 1, measure, 'zh-HK');
+  assert.ok(singleEligible.commands.some(c => c.type === 'text' && c.text.includes('請回覆上線經理會否繼續努力爭取年終花紅')));
+  assert.ok(singleIneligible.commands.some(c => c.type === 'text' && c.text.includes('請回覆上線經理會否補足上述差距')));
 });
 
 test('layout keeps message parts distinct and emphasizes the final line', () => {

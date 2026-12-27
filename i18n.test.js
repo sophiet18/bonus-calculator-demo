@@ -53,3 +53,12 @@ test('Chinese money omits only zero fractions and preserves cents', () => {
   assert.equal(moneyZh(123401), 'HK$1,234.01');
   assert.equal(moneyZh(123450), 'HK$1,234.5');
 });
+
+test('README language links point to each other and company spelling is consistent', () => {
+  const englishReadme = readFileSync(new URL('./README.md', import.meta.url), 'utf8');
+  const chineseReadme = readFileSync(new URL('./README.zh-HK.md', import.meta.url), 'utf8');
+  assert.ok(englishReadme.includes('[繁體中文（香港）](README.zh-HK.md)'));
+  assert.ok(chineseReadme.includes('[English](README.md)'));
+  assert.ok(!englishReadme.includes('示範辦公服務'));
+  assert.ok(!chineseReadme.includes('示範辦公服務'));
+});

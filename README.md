@@ -4,6 +4,8 @@
 
 [Open the live demo](https://bonus-calculator-demo.vercel.app/). Use only its fictional sample team; do not enter real employee or company information.
 
+[繁體中文（香港）](README.zh-HK.md)
+
 ## Why I built this
 
 I first made a version of this as an internal tool for a commission-based insurance sales team, before the administration team released its own official calculator. It was for team internal use only. The real scheme had several moving parts, so working it out by hand was slow and error-prone.
@@ -126,6 +128,8 @@ The code was developed with AI-assisted tools. The implementation and rule examp
 
 Static page translations live on their elements in `index.html` as `data-zh`; the original English text is retained for switching back. Use separate child elements for independently translated text in mixed markup, and `data-zh-aria` for translated `aria-label` attributes. JavaScript-generated Chinese text lives in `i18n.js`.
 
-**Verification:** `npm test` exercises the calculator, including 2,400 generated records against an independent reference, translations, report layout, and font-failure behavior. A local Chromium check covered Chinese result text, invalidation after edits, and font-load errors for the requested report selections. Google Fonts could not be reached in that environment, so actual Chinese JPGs, their font rendering, overlap, and watermarks were not visually verified. Native sharing, physical devices, cross-browser behavior, and spreadsheet compatibility were not checked.
+**Verified:** `npm test` passed 42 tests, including 2,400 generated records compared with an independent reference, boundary and invalid-input checks, Chinese translations, report layout, README links, and a two-agent Chinese JPG encoding test with mocked canvas and font loading. Local Chromium checks confirmed the Chinese sample output and that JPG export displays a clear error and remains disabled when the required fonts cannot load.
+
+**Not verified:** Google Fonts could not be reached, so a real two-agent Chinese JPG using Noto Sans HK could not be exported or visually checked for font rendering, clipping, overlap, or watermark appearance. Native sharing, physical devices, other browsers, and spreadsheet compatibility were not tested.
 
 © 2026 Sophie Tai. Prototype. All rights reserved.

@@ -41,10 +41,11 @@ const zh = {
   encodeError: '瀏覽器無法編碼 JPG 報告。',
   routeLife: '人壽業績路徑', routeHealth: '健康及危疾產品路徑', routeBalanced: '均衡產品路徑',
   allGates: '已符合所有年終花紅門檻',
-  fictitious: '虛構示範數據', period: '年終 2026', reportTitle: '示範辦公服務 — 年終花紅摘要',
+  fictitious: '虛構示範數據', period: '年終 2026', reportTitle: '示例辦公服務 — 年終花紅摘要',
   watermark: '虛構示範 · 不可流傳', footer: '年終花紅指南 · © 2026 Sophie Tai',
   rights: '原型 · 版權所有',
   preparedAt: '準備時間', hkt: '香港時間',
+  mixedPrompt: '請查看報告中每位代理人的個人結果及下一步建議。',
   total: '總額', totalExplanation: '各人已四捨五入花紅之總和',
   csvHeaders: ['虛構示範數據', '期間', '規則版本', '員工編號', '姓名', '職級',
     '保單數目', '健康及危疾產品件數', '人壽產品業績 (HKD)', '淨銷售額(NSC) (HKD)', '合計淨銷售額(NSC) (HKD)',
@@ -64,6 +65,19 @@ export const zhReady = count => `${count} 張 JPG 圖片已準備好，可供分
 export const zhDownloads = count => `已要求下載 ${count} 張 JPG。`;
 export const zhPart = (part, total) => `第 ${part} 部分，共 ${total} 部分`;
 export const zhPrepared = (name, id) => `為 ${name} (${id}) 準備`;
+export function chineseTimestamp(date) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Hong_Kong',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date).filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+  return `${z('preparedAt')} ${parts.year}年${parts.month}月${parts.day}日 ${parts.hour}:${parts.minute} ${z('hkt')}`;
+}
+export const chineseMixedPrompt = () => z('mixedPrompt');
 export const zhReportError = message => {
   if (message.includes('font') || message.includes('字型')) return z('fontError');
   if (message.includes('Canvas')) return z('canvasError');
