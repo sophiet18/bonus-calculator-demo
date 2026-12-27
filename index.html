@@ -13,12 +13,59 @@
       <header class="hero">
         <p class="eyebrow">FICTIONAL ADMINISTRATIVE WORKFLOW PROTOTYPE</p>
         <h1>Bonus, Explained.</h1>
-        <p class="hero-copy">A bonus is more than one number: this demo shows how entry gates, combined credit, tiered rates, and role-based exceptions work together. Use the fictional sample team to explore a transparent year-end calculation and its next-step messages.</p>
+        <p class="hero-copy">This bonus calculator makes the math speak for itself. Seeing the full picture aligns teams on direction so managers stop chasing homework.</p>
       </header>
 
       <aside class="fictional-note">
         <strong>Fictional demonstration only.</strong> Do not enter real employee or company information. Changes stay in this browser session and are not saved.
       </aside>
+
+      <section aria-labelledby="story-title">
+        <h2 id="story-title">Why I built this</h2>
+        <p>I first made a version of this as an internal tool for a commission-based insurance sales team, before the administration team released its own official calculator. It was for team internal use only; the real scheme had several moving parts, so working it out by hand was slow and error-prone.</p>
+        <p>This public portfolio demo is independently fictional. It shows why a bonus is not just one number: several gates, combined credit, tiered rates, and role-based exceptions all shape the result.</p>
+      </section>
+
+      <section aria-labelledby="rules-title">
+        <h2 id="rules-title">How the bonus is decided</h2>
+        <div class="step-grid">
+          <article class="step-card">
+            <p class="step-number">STEP 1</p>
+            <h3>Pass the entry gates</h3>
+            <p>Agents need persistency of at least 88%, 10 net cases, and at least one product route: Life, Health, or Balanced. Senior Manager and above need persistency of at least 80%; their net-case and product-route gates are waived.</p>
+          </article>
+          <article class="step-card">
+            <p class="step-number">STEP 2</p>
+            <h3>Combine credit and find the rate</h3>
+            <p>Combined NSC is life AFYP plus general NSC. The highest reached tier's rate applies to all combined NSC, not only the credit above a threshold. An ineligible person has a 0% rate.</p>
+          </article>
+          <article class="step-card">
+            <p class="step-number">STEP 3</p>
+            <h3>Apply senior-role exceptions</h3>
+            <p>Senior Manager and above need persistency of at least 80% and skip the net-case, H&amp;P, and AFYP gates. The same tiers then set their rate.</p>
+          </article>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption>Fictional combined NSC tiers · Year-end 2026 · HKD</caption>
+            <thead>
+              <tr><th scope="col">Combined NSC from</th><th scope="col">Rate</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>HK$0.00</td><td>0%</td></tr>
+              <tr><td>HK$100,000.00</td><td>8%</td></tr>
+              <tr><td>HK$150,000.00</td><td>10%</td></tr>
+              <tr><td>HK$200,000.00</td><td>12%</td></tr>
+              <tr><td>HK$250,000.00</td><td>15%</td></tr>
+              <tr><td>HK$300,000.00</td><td>18%</td></tr>
+              <tr><td>HK$350,000.00</td><td>21%</td></tr>
+              <tr><td>HK$400,000.00</td><td>24%</td></tr>
+              <tr><td>HK$500,000.00 or more</td><td>28% top rate</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="fine-print">NSC means net sales credit. AFYP means annualised first-year premium. H&amp;P means health products. Amounts are entered as digits with up to two decimals, capped at HK$1,000,000,000.00 per input. Bonuses round half up to cents; the total sums individually rounded bonuses.</p>
+      </section>
 
       <section aria-labelledby="how-to-use">
         <h2 id="how-to-use">How to use it</h2>
@@ -54,53 +101,6 @@
         <h2 id="results-title" tabindex="-1">Your results</h2>
         <p id="summary" tabindex="-1">Calculate to see results.</p>
         <div id="results"></div>
-      </section>
-
-      <section aria-labelledby="story-title">
-        <h2 id="story-title">Why I built this</h2>
-        <p>I first made a version of this as an internal tool for a commission-based insurance sales team, before the administration team released its own official calculator. It was for team internal use only; the real scheme had several moving parts, so working it out by hand was slow and error-prone.</p>
-        <p>This public portfolio demo is independently fictional. It shows why a bonus is not just one number: several gates, combined credit, tiered rates, and role-based exceptions all shape the result.</p>
-      </section>
-
-      <section aria-labelledby="rules-title">
-        <h2 id="rules-title">How the bonus is decided</h2>
-        <div class="step-grid">
-          <article class="step-card">
-            <p class="step-number">STEP 1</p>
-            <h3>Pass the entry gates</h3>
-            <p>Agents need persistency of at least 88%, 10 net cases, and at least one product route: Life, Health, or Balanced. Senior Manager and above need persistency of at least 80%; their net-case and product-route gates are waived.</p>
-          </article>
-          <article class="step-card">
-            <p class="step-number">STEP 2</p>
-            <h3>Combine credit and find the rate</h3>
-            <p>Combined NSC is life AFYP plus general NSC. The highest reached tier's rate applies to all combined NSC, not only the credit above a threshold. An ineligible person has a 0% rate.</p>
-          </article>
-          <article class="step-card">
-            <p class="step-number">STEP 3</p>
-            <h3>Apply senior-role exceptions</h3>
-            <p>Senior Manager and above can qualify on persistency alone. When eligible, the same combined-credit tiers determine their rate and the rate applies to all of their combined NSC.</p>
-          </article>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <caption>Fictional combined NSC tiers · Year-end 2026 · HKD</caption>
-            <thead>
-              <tr><th scope="col">Combined NSC from</th><th scope="col">Rate</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>HK$0.00</td><td>0%</td></tr>
-              <tr><td>HK$100,000.00</td><td>8%</td></tr>
-              <tr><td>HK$150,000.00</td><td>10%</td></tr>
-              <tr><td>HK$200,000.00</td><td>12%</td></tr>
-              <tr><td>HK$250,000.00</td><td>15%</td></tr>
-              <tr><td>HK$300,000.00</td><td>18%</td></tr>
-              <tr><td>HK$350,000.00</td><td>21%</td></tr>
-              <tr><td>HK$400,000.00</td><td>24%</td></tr>
-              <tr><td>HK$500,000.00 or more</td><td>28% top rate</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="fine-print">NSC means net sales credit. AFYP means annualised first-year premium. H&amp;P means health products. Amounts are entered as digits with up to two decimals, capped at HK$1,000,000,000.00 per input. Bonuses round half up to cents; the total sums individually rounded bonuses.</p>
       </section>
 
       <footer>

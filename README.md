@@ -108,6 +108,6 @@ This is a fictional prototype, not payroll advice or a production compensation s
 
 The code was developed with AI-assisted tools. The implementation and rule examples are for this fictional demo.
 
-**Verification status:** `npm test` (`node --test calculator.test.js`): 13 automated tests passed. Browser, mobile, JPG export, spreadsheet, and accessibility checks are not yet verified for this version.
+**Verification status:** `npm test` (`node --test calculator.test.js`): 14 automated tests passed. In Chromium, the eight-agent JPG export was checked at 1440×900 and 390×844 viewport sizes; the downloaded reports were inspected for text, clipping, and overlap. This was not a physical-device or cross-browser test. Spreadsheet and accessibility checks are not yet verified.
 
 © 2026 Sophie Tai. Prototype. All rights reserved.

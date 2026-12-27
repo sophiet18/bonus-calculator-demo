@@ -169,7 +169,10 @@ function download(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function wrapText(context, text, maxWidth) {
+export function wrapText(context, text, maxWidth) {
+  if (!context || typeof context.measureText !== 'function') {
+    throw new TypeError('wrapText requires a canvas context with a measureText method.');
+  }
   const words = String(text).split(/\s+/);
   const lines = [];
   let line = '';
@@ -193,7 +196,7 @@ function reportSnapshot() {
   }));
 }
 
-function buildJpg(snapshot) {
+export function buildJpg(snapshot) {
   const width = 1500;
   const margin = 58;
   const contentWidth = width - margin * 2;
@@ -204,11 +207,11 @@ function buildJpg(snapshot) {
   measure.font = '700 36px system-ui, sans-serif';
   const titleLines = wrapText(measure, 'Example Office Services — Year-End Bonus Summary', contentWidth);
   measure.font = '20px system-ui, sans-serif';
-  const demoLines = wrapText(`FICTIONAL DEMONSTRATION DATA | ${rules.period} | HKD | ${rules.version}`, contentWidth);
+  const demoLines = wrapText(measure, `FICTIONAL DEMONSTRATION DATA | ${rules.period} | HKD | ${rules.version}`, contentWidth);
   const eligibleCount = snapshot.filter(result => result.eligible).length;
   const total = snapshot.reduce((sum, result) => sum + result.bonusCents, 0);
   measure.font = '700 26px system-ui, sans-serif';
-  const summaryLines = wrapText(`${snapshot.length} agents | ${eligibleCount} eligible | Total ${money(total)}`, contentWidth);
+  const summaryLines = wrapText(measure, `${snapshot.length} agents | ${eligibleCount} eligible | Total ${money(total)}`, contentWidth);
 
   const blocks = snapshot.map(result => {
     const gateLine = result.gates.map(gate => {
@@ -216,12 +219,14 @@ function buildJpg(snapshot) {
       return `${mark}: ${gate.label}`;
     }).join(' | ');
     measure.font = '700 23px system-ui, sans-serif';
-    const headingLines = wrapText(`${result.id} · ${result.name}`, contentWidth);
+    const headingLines = wrapText(measure, `${result.id} · ${result.name}`, contentWidth);
     measure.font = '18px system-ui, sans-serif';
-    const roleLines = wrapText(`Role: ${result.role}`, contentWidth);
-    const metricsLines = wrapText(`Combined NSC ${money(result.combinedNscCents)} | Rate ${result.rate}% | Bonus ${money(result.bonusCents)} | ${result.eligible ? 'Eligible' : 'Not eligible'}`, contentWidth);
-    const gateLines = wrapText(`Gates — ${gateLine}`, contentWidth);
-    const messageLines = wrapText(result.message, contentWidth);
+    const roleLines = wrapText(measure, `Role: ${result.role}`, contentWidth);
+    const metricsLines = wrapText(measure, `Combined NSC ${money(result.combinedNscCents)} | Rate ${result.rate}% | Bonus ${money(result.bonusCents)} | ${result.eligible ? 'Eligible' : 'Not eligible'}`, contentWidth);
+    measure.font = '17px system-ui, sans-serif';
+    const gateLines = wrapText(measure, `Gates — ${gateLine}`, contentWidth);
+    measure.font = '18px system-ui, sans-serif';
+    const messageLines = wrapText(measure, result.message, contentWidth);
     const height = 24 + headingLines.length * 31 + roleLines.length * 26 +
       metricsLines.length * 26 + gateLines.length * 25 + messageLines.length * 25 + 22;
     return { result, headingLines, roleLines, metricsLines, gateLines, messageLines, height };
@@ -233,16 +238,16 @@ function buildJpg(snapshot) {
   const replyTitle = 'Please reply to your manager: are you going to make the run?';
   const replyText = 'Reply Yes, No or Not sure for your next rate, so your manager can plan support for the team.';
   measure.font = '700 23px system-ui, sans-serif';
-  const replyTitleLines = wrapText(replyTitle, contentWidth - 48);
+  const replyTitleLines = wrapText(measure, replyTitle, contentWidth - 48);
   measure.font = '18px system-ui, sans-serif';
-  const replyLines = wrapText(replyText, contentWidth - 48);
+  const replyLines = wrapText(measure, replyText, contentWidth - 48);
 
-  let height = 34 + titleLines.length * 44 + demoLines.length * 28 + 26 +
-    summaryLines.length * 34 + 20;
-  for (const block of blocks) height += block.height + 13;
-  height += 28 + recapLines.length * 25 + 28;
-  height += 26 + replyTitleLines.length * 31 + replyLines.length * 27 + 28;
-  height += 65;
+  const replyBoxHeight = 24 + replyTitleLines.length * 31 + replyLines.length * 27 + 26;
+  const boxTop = 42 + titleLines.length * 44 + demoLines.length * 28 + 20 +
+    summaryLines.length * 34 + 12 +
+    blocks.reduce((sum, block) => sum + block.height + 13, 0) +
+    15 + recapLines.length * 25 + 20;
+  const height = boxTop + replyBoxHeight + 36 + 30;
 
   canvas.width = width * 2;
   canvas.height = height * 2;
@@ -321,13 +326,12 @@ function buildJpg(snapshot) {
     y += 25;
   }
   y += 20;
-  const replyBoxHeight = 24 + replyTitleLines.length * 31 + replyLines.length * 27 + 26;
   context.fillStyle = '#F7E7DC';
-  context.fillRect(margin - 4, y, contentWidth + 8, replyBoxHeight);
+  context.fillRect(margin - 4, boxTop, contentWidth + 8, replyBoxHeight);
   context.strokeStyle = '#B4472A';
   context.lineWidth = 2;
-  context.strokeRect(margin - 4, y, contentWidth + 8, replyBoxHeight);
-  y += 33;
+  context.strokeRect(margin - 4, boxTop, contentWidth + 8, replyBoxHeight);
+  y = boxTop + 33;
   context.fillStyle = '#3B2A20';
   context.font = '700 23px system-ui, sans-serif';
   for (const line of replyTitleLines) {
@@ -339,7 +343,7 @@ function buildJpg(snapshot) {
     context.fillText(line, margin + 16, y);
     y += 27;
   }
-  y += 24;
+  y = boxTop + replyBoxHeight + 36;
   context.fillStyle = '#6B5547';
   context.font = '17px system-ui, sans-serif';
   context.fillText('Bonus, Explained. · © 2026 Sophie Tai · Prototype · All rights reserved.', margin, y);

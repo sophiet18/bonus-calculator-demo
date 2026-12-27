@@ -1,1 +1,1 @@
-Review status: `npm test` (`node --test calculator.test.js`) passed all 13 automated tests. Browser, mobile, JPG export, spreadsheet, and accessibility checks are not yet verified for this version. No files have been pushed or deployed.
+Review status: `npm test` (`node --test calculator.test.js`) passed all 14 automated tests. The eight-agent JPG export was checked in Chromium at 1440×900 and 390×844 viewport sizes. Physical-device, cross-browser, spreadsheet, and accessibility checks are not yet verified.
