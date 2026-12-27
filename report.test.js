@@ -1,0 +1,118 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculate } from './calculator.js';
+import { samples } from './rules.js';
+import { buildJpg, layoutPage, paginate, reportFilename, selectResults, watermarkText, wrapText } from './report.js';
+
+const results = samples.map(calculate);
+const measure = {
+  font: '',
+  measureText(text) {
+    const size = Number(this.font.match(/([\d.]+)px/)?.[1] || 24);
+    return { width: text.length * size * 0.5 };
+  }
+};
+
+test('selection filters agents and single reports omit other agents and totals', () => {
+  const selected = selectResults(results, ['EX-004']);
+  assert.deepEqual(selected.map(item => item.id), ['EX-004']);
+  const layout = layoutPage(selected, selected, 1, 1, measure);
+  const text = layout.commands.filter(item => item.type === 'text').map(item => item.text).join(' ');
+  assert.match(text, /Morgan/);
+  assert.match(text, /Not eligible/);
+  assert.doesNotMatch(text, /Total|Avery|Jordan|Casey|Riley|Taylor|Sam|Quinn/);
+  assert.match(text, /Please reply to your manager/);
+  assert.equal(reportFilename(selected, 1, 1, 1), 'fictional-bonus-EX-004-Morgan-year-end-2026.jpg');
+});
+
+test('pagination limits each page to four and names multi-agent parts', () => {
+  for (const [count, expected] of [[1, 1], [4, 1], [5, 2], [8, 2]]) {
+    const pages = paginate(results.slice(0, count));
+    assert.equal(pages.length, expected);
+    assert.ok(pages.every(page => page.length <= 4));
+  }
+  assert.equal(reportFilename(results.slice(0, 4), 8, 1, 2), 'fictional-bonus-team-year-end-2026-part-1-of-2.jpg');
+  const selected = selectResults(results, ['EX-001', 'EX-004', 'EX-006', 'EX-007', 'EX-008']);
+  const layout = layoutPage(paginate(selected)[1], selected, 2, 2, measure);
+  const text = layout.commands.filter(item => item.type === 'text').map(item => item.text).join(' ');
+  assert.match(text, /5 agents \| 3 eligible \| Total HK\$315,400\.00/);
+  assert.match(text, /Quinn/);
+  assert.doesNotMatch(text, /Jordan|Casey|Riley/);
+});
+
+test('fonts fit targets, wrap within bounds and footer follows reply box', () => {
+  assert.throws(() => wrapText(null, 'text', 100), /canvas context with a measureText method/);
+  assert.throws(() => wrapText('text', 100), /canvas context with a measureText method/);
+  const single = layoutPage(results.slice(0, 1), results.slice(0, 1), 1, 1, measure);
+  const four = layoutPage(results.slice(0, 4), results.slice(0, 4), 1, 1, measure);
+  assert.ok(single.base > four.base);
+  for (const count of [1, 2, 3, 4, 5, 8]) {
+    const selected = results.slice(0, count);
+    for (const [index, page] of paginate(selected).entries()) {
+      const layout = layoutPage(page, selected, index + 1, paginate(selected).length, measure);
+      assert.ok(layout.base >= 24 && layout.base <= 44);
+      if (count === 1) assert.ok(layout.height <= 1350);
+      if (count === 2) assert.ok(layout.height <= 1620);
+      const texts = layout.commands.filter(item => item.type === 'text');
+      for (const line of texts) {
+        measure.font = `${line.weight} ${line.size}px system-ui, sans-serif`;
+        assert.ok(measure.measureText(line.text).width <= line.width, line.text);
+      }
+      const footer = texts.find(item => item.text.startsWith('Bonus, Explained.'));
+      assert.ok(footer.y > layout.replyBox.y + layout.replyBox.height);
+      assert.ok(texts.at(-1).y > layout.replyBox.y + layout.replyBox.height);
+      assert.ok(texts.at(-1).y + texts.at(-1).size * 1.25 <= layout.height);
+    }
+  }
+  assert.deepEqual(wrapText(measure, 'supercalifragilistic', 100).join(''), 'supercalifragilistic');
+});
+
+test('watermarks distinguish single recipient from all multi-agent parts', () => {
+  const date = new Date('2026-12-27T03:55:00Z');
+  const single = watermarkText(results.slice(0, 1), 1, 1, date).join(' ');
+  assert.match(single, /Prepared for Avery \(EX-001\)/);
+  assert.match(single, /11:55 HKT/);
+  for (const [index, page] of paginate(results).entries()) {
+    const text = watermarkText(page, index + 1, 2, date).join(' ');
+    assert.match(text, /FICTIONAL DEMO · NOT FOR CIRCULATION/);
+    assert.match(text, new RegExp(`Part ${index + 1} of 2`));
+    for (const result of results) assert.ok(!text.includes(result.name));
+  }
+});
+
+test('each JPG is encoded with a tiled watermark after report content', async () => {
+  const previousDocument = globalThis.document;
+  const texts = [];
+  const context = {
+    ...measure,
+    scale() {}, fillRect() {}, strokeRect() {}, save() {}, restore() {}, translate() {}, rotate() {},
+    fillText(text) { texts.push(text); }
+  };
+  globalThis.document = {
+    createElement() {
+      return {
+        getContext: () => context,
+        toBlob(callback, type, quality) {
+          assert.equal(type, 'image/jpeg');
+          assert.equal(quality, 0.92);
+          callback(new Blob(['report'], { type }));
+        }
+      };
+    }
+  };
+  try {
+    for (const [index, page] of paginate(results).entries()) {
+      texts.length = 0;
+      const blob = await buildJpg(page, results, index + 1, 2);
+      assert.equal(blob.type, 'image/jpeg');
+      const footer = texts.findIndex(text => text.startsWith('Bonus, Explained.'));
+      const watermark = texts.findIndex(text => text.includes('FICTIONAL DEMO · NOT FOR CIRCULATION'));
+      assert.ok(footer >= 0 && watermark > footer);
+      assert.ok(texts.filter(text => text.includes('FICTIONAL DEMO · NOT FOR CIRCULATION')).length > 1);
+      assert.ok(texts.some(text => text.includes(`Part ${index + 1} of 2`) && text.startsWith('Prepared')));
+    }
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
+});

@@ -230,6 +230,55 @@ button:disabled {
   margin-top: 14px;
 }
 
+.result-card.eligible {
+  border-left: 6px solid #1F6B3A;
+}
+
+.result-card.not-eligible {
+  border-left: 6px solid #B3261E;
+  background: #FCE8E4;
+  color: #3B2A20;
+}
+
+.result-card.not-eligible .result-meta {
+  color: #3B2A20;
+}
+
+.export-panel {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid #D9C7B5;
+  border-radius: 10px;
+  background: #FFF8F0;
+}
+
+.export-panel fieldset {
+  padding: 0;
+  border: 0;
+}
+
+.export-panel legend {
+  font-weight: 700;
+}
+
+.selection {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.selection label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.selection input {
+  width: 20px;
+  height: 20px;
+}
+
 .result-meta {
   color: #6B5547;
 }

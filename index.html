@@ -74,7 +74,7 @@
           <li>Change a person's role, net cases, H&amp;P cases, life AFYP, general NSC, or persistency.</li>
           <li>Calculate; the page moves to the results summary.</li>
           <li>Read each agent's gates, rate, bonus, and next-step message.</li>
-          <li>Export a CSV or JPG report to send to the team. The report remains clearly marked as fictional.</li>
+          <li>Export a CSV or select agents to share or download a fictional JPG report.</li>
         </ol>
       </section>
 
@@ -91,7 +91,6 @@
         <div class="actions">
           <button id="calculate" type="button" disabled>Calculate bonuses</button>
           <button id="csv" type="button" disabled>Export CSV</button>
-          <button id="jpg" type="button" disabled>Export JPG report</button>
         </div>
         <p id="error" role="alert"></p>
       </section>
@@ -101,6 +100,23 @@
         <h2 id="results-title" tabindex="-1">Your results</h2>
         <p id="summary" tabindex="-1">Calculate to see results.</p>
         <div id="results"></div>
+        <div class="export-panel" aria-labelledby="share-title">
+          <h3 id="share-title">Share or save the report</h3>
+          <fieldset>
+            <legend>Select agents for the JPG report</legend>
+            <div class="actions">
+              <button id="select-all" type="button" disabled>Select all</button>
+              <button id="clear-selection" type="button" disabled>Clear</button>
+            </div>
+            <div id="selection" class="selection"></div>
+          </fieldset>
+          <p id="selection-help">Calculate to select agents.</p>
+          <div class="actions">
+            <button id="share" type="button" disabled hidden>Share image</button>
+            <button id="jpg" type="button" disabled>Download JPG</button>
+          </div>
+          <p id="share-unavailable" hidden>Sharing is not available in this browser. Use Download JPG.</p>
+        </div>
       </section>
 
       <footer>

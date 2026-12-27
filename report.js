@@ -1,0 +1,189 @@
+import { money } from './calculator.js';
+import { rules } from './rules.js';
+
+export const WIDTH = 1080;
+const MARGIN = 48;
+const CONTENT = WIDTH - 2 * MARGIN;
+const FOOTER = 'Bonus, Explained. · © 2026 Sophie Tai · Prototype · All rights reserved.';
+const REPLY = 'Please reply to your manager: are you going to make the run?';
+
+export function selectResults(results, selectedIds) {
+  const selected = new Set(selectedIds);
+  return results.filter(result => selected.has(result.id));
+}
+
+export function paginate(results) {
+  const pages = [];
+  for (let i = 0; i < results.length; i += 4) pages.push(results.slice(i, i + 4));
+  return pages;
+}
+
+export function wrapText(context, text, maxWidth) {
+  if (!context || typeof context.measureText !== 'function') {
+    throw new TypeError('wrapText requires a canvas context with a measureText method.');
+  }
+  const lines = [];
+  let line = '';
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (context.measureText(candidate).width <= maxWidth) {
+      line = candidate;
+      continue;
+    }
+    if (line) lines.push(line);
+    line = '';
+    for (const character of word) {
+      if (line && context.measureText(line + character).width > maxWidth) {
+        lines.push(line);
+        line = '';
+      }
+      line += character;
+      if (context.measureText(line).width > maxWidth) throw new Error('Text cannot fit within the report width.');
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+export function watermarkText(page, part, totalParts, date = new Date()) {
+  const time = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Hong_Kong', dateStyle: 'medium', timeStyle: 'short'
+  }).format(date);
+  const recipient = totalParts === 1 && page.length === 1
+    ? `Prepared for ${page[0].name} (${page[0].id}) · ${time} HKT`
+    : `Prepared ${time} HKT${totalParts > 1 ? ` · Part ${part} of ${totalParts}` : ''}`;
+  return ['FICTIONAL DEMO · NOT FOR CIRCULATION', recipient];
+}
+
+function makeLayout(page, selected, part, totalParts, context, base) {
+  const commands = [];
+  let y = 38;
+  const addText = (text, size, weight = 400, x = MARGIN, width = CONTENT) => {
+    context.font = `${weight} ${size}px system-ui, sans-serif`;
+    const lines = wrapText(context, text, width);
+    const lineHeight = size * 1.25;
+    for (const line of lines) {
+      commands.push({ type: 'text', text: line, x, y, size, weight, width });
+      y += lineHeight;
+    }
+  };
+  const single = selected.length === 1;
+  addText('Example Office Services — Year-End Bonus Summary', base * 1.3, 700);
+  addText(`FICTIONAL DEMONSTRATION DATA · ${rules.period} · HKD · ${rules.version}`, base * 0.8);
+  if (!single) {
+    const eligible = selected.filter(result => result.eligible).length;
+    const total = selected.reduce((sum, result) => sum + result.bonusCents, 0);
+    addText(`${selected.length} agents | ${eligible} eligible | Total ${money(total)}`, base, 700);
+  }
+  if (totalParts > 1) addText(`Part ${part} of ${totalParts}`, base * 0.9, 700);
+  y += base * 0.4;
+  for (const result of page) {
+    const top = y;
+    const box = { type: 'card', x: MARGIN - 12, y: top, width: CONTENT + 24, height: 0, eligible: result.eligible };
+    commands.push(box);
+    y += base * 0.35;
+    const x = MARGIN + 12;
+    const w = CONTENT - 24;
+    addText(`${result.name} · ${result.id}`, base * (single ? 1.3 : 1), 700, x, w);
+    addText(`Role: ${result.role}`, base * 0.9, 400, x, w);
+    if (single) {
+      addText(result.eligible ? 'Eligible' : 'Not eligible', base * 1.3, 700, x, w);
+      addText(`Bonus ${money(result.bonusCents)}`, base * 1.3, 700, x, w);
+      addText(`Combined NSC ${money(result.combinedNscCents)} · Rate ${result.rate}%`, base, 400, x, w);
+    } else {
+      addText(`${result.eligible ? 'Eligible' : 'Not eligible'} · Bonus ${money(result.bonusCents)} · Combined NSC ${money(result.combinedNscCents)} · Rate ${result.rate}%`, base, 700, x, w);
+    }
+    for (const gate of result.gates) {
+      const status = gate.status === 'met' ? 'Met' : gate.status === 'waived' ? 'Waived' : 'Not met';
+      addText(`${status}: ${gate.label}`, base * 0.9, 400, x, w);
+    }
+    addText(result.message, base * 0.9, 400, x, w);
+    y += base * 0.35;
+    box.height = y - top;
+    y += base * 0.35;
+  }
+  const replyBox = { type: 'reply', x: MARGIN - 4, y, width: CONTENT + 8, height: 0 };
+  commands.push(replyBox);
+  y += base * 0.4;
+  addText(REPLY, base, 700, MARGIN + 12, CONTENT - 24);
+  y += base * 0.4;
+  replyBox.height = y - replyBox.y;
+  y += base * 0.6;
+  addText(FOOTER, base * 0.8);
+  return { width: WIDTH, height: Math.ceil(y + 28), base, commands, replyBox };
+}
+
+export function layoutPage(page, selected, part, totalParts, context) {
+  if (!page.length || !selected.length) throw new Error('A report requires at least one selected agent.');
+  const target = selected.length === 1 ? 1350 : selected.length === 2 ? 1620 : Infinity;
+  const maximum = selected.length >= 3 ? 26 : 44;
+  let layout;
+  for (let base = maximum; base >= 24; base--) {
+    layout = makeLayout(page, selected, part, totalParts, context, base);
+    if (layout.height <= target) return layout;
+  }
+  return layout;
+}
+
+function drawWatermark(context, layout, lines) {
+  context.save();
+  context.globalAlpha = 0.11;
+  context.fillStyle = '#6B5547';
+  const size = layout.base * 0.9;
+  context.font = `700 ${size}px system-ui, sans-serif`;
+  const stepX = Math.max(650, ...lines.map(line => context.measureText(line).width + 100));
+  context.translate(layout.width / 2, layout.height / 2);
+  context.rotate(-Math.PI / 6);
+  const extent = Math.ceil(Math.hypot(layout.width, layout.height));
+  for (let y = -extent; y <= extent; y += 340) {
+    for (let x = -extent; x <= extent; x += stepX) {
+      lines.forEach((line, index) => context.fillText(line, x, y + index * size * 1.3));
+    }
+  }
+  context.restore();
+}
+
+export function buildJpg(page, selected, part, totalParts, date = new Date()) {
+  const canvas = document.createElement('canvas');
+  const measure = canvas.getContext('2d');
+  if (!measure) throw new Error('Canvas text measurement is unavailable.');
+  const layout = layoutPage(page, selected, part, totalParts, measure);
+  canvas.width = layout.width * 2;
+  canvas.height = layout.height * 2;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Canvas rendering is unavailable.');
+  context.scale(2, 2);
+  context.textBaseline = 'top';
+  context.fillStyle = '#FFFFFF';
+  context.fillRect(0, 0, layout.width, layout.height);
+  for (const command of layout.commands) {
+    if (command.type === 'text') {
+      context.font = `${command.weight} ${command.size}px system-ui, sans-serif`;
+      context.fillStyle = '#3B2A20';
+      context.fillText(command.text, command.x, command.y);
+    } else if (command.type === 'card') {
+      context.fillStyle = command.eligible ? '#FFF8F0' : '#FCE8E4';
+      context.fillRect(command.x, command.y, command.width, command.height);
+      context.fillStyle = command.eligible ? '#1F6B3A' : '#B3261E';
+      context.fillRect(command.x, command.y, 6, command.height);
+    } else {
+      context.fillStyle = '#F7E7DC';
+      context.fillRect(command.x, command.y, command.width, command.height);
+      context.strokeStyle = '#B4472A';
+      context.lineWidth = 2;
+      context.strokeRect(command.x, command.y, command.width, command.height);
+    }
+  }
+  drawWatermark(context, layout, watermarkText(page, part, totalParts, date));
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('The browser could not encode the JPG report.')), 'image/jpeg', 0.92);
+  });
+}
+
+export function reportFilename(page, selectedCount, part, totalParts) {
+  if (selectedCount === 1) {
+    const safe = value => String(value).trim().replace(/[^a-z0-9-]+/gi, '-').replace(/^-+|-+$/g, '');
+    return `fictional-bonus-${safe(page[0].id)}-${safe(page[0].name)}-year-end-2026.jpg`;
+  }
+  return `fictional-bonus-team-year-end-2026-part-${part}-of-${totalParts}.jpg`;
+}

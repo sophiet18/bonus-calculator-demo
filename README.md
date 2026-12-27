@@ -16,9 +16,15 @@ This public portfolio demo is independently fictional. It illustrates how severa
 2. Change a sample person's role, net cases, H&P cases, life AFYP, general NSC, or persistency.
 3. Select **Calculate bonuses**. The page scrolls to the result summary.
 4. Review the gates, rate, bonus, and next-step explanation for each person.
-5. Export the fictional results as CSV or JPG.
+5. Export the full results as CSV, or choose agents under **Share or save the report** and use **Share image** or **Download JPG**.
 
 Edits stay in the current browser session. Editing any input clears the results and disables exports until recalculation.
+
+The JPG panel starts with all agents selected. Clear the selection or choose individual agents; at least one must be selected. Images are prepared in advance, so wait for **Preparing image...** to finish. More than four selected agents produce multiple numbered images; sharing sends all parts together, while downloading requests each file separately (your browser may ask permission for multiple downloads). Single-agent reports contain only that person's information; multi-agent summaries cover the full selection. CSV is separate and always includes the full calculated team.
+
+File sharing requires HTTPS (localhost is normally a secure development context) and a browser that supports sharing files through the Web Share API. If it is unavailable, the panel offers **Download JPG** instead. Available share destinations depend on the device and installed apps.
+
+Every JPG has a tiled fictional-demo watermark with a Hong Kong timestamp and, for single-agent reports, the recipient's name and ID. It discourages copying and helps trace images but does not prevent screenshots, cropping or retyping.
 
 ## Fictional rules
 
@@ -96,8 +102,10 @@ npm test
 | `styles.css` | Warm light theme, responsive card layouts, and visible focus styles |
 | `rules.js` | Fictional sample team, thresholds, tiers, period, and rule version |
 | `calculator.js` | Input validation, gates, integer-cent calculations, messages, and CSV generation |
-| `app.js` | Sample editing, results rendering, focus management, downloads, and JPG report rendering |
+| `app.js` | Sample editing, selection, results, image preparation, sharing, and downloads |
+| `report.js` | Testable report layout, pagination, watermarking, and JPG rendering |
 | `calculator.test.js` | Automated tests for rules, thresholds, rounding, validation, messages, and CSV |
+| `report.test.js` | Automated tests for selection, layout, pagination, watermarking, and JPG encoding |
 | `package.json` | ES-module project metadata and the `npm test` command |
 
 ## Limitations
@@ -108,6 +116,6 @@ This is a fictional prototype, not payroll advice or a production compensation s
 
 The code was developed with AI-assisted tools. The implementation and rule examples are for this fictional demo.
 
-**Verification status:** `npm test` (`node --test calculator.test.js`): 14 automated tests passed. In Chromium, the eight-agent JPG export was checked at 1440×900 and 390×844 viewport sizes; the downloaded reports were inspected for text, clipping, and overlap. This was not a physical-device or cross-browser test. Spreadsheet and accessibility checks are not yet verified.
+**Verification status:** `npm test` (`node --test`): 18 automated tests passed, including the 13 existing calculator tests. In desktop Chromium, the calculation, selection, empty-selection state and unsupported-sharing fallback were exercised. A mocked Web Share API was used to check the file-only call with two parts, cancellation and failure messages; this did not open a native share sheet. Generated one-agent and four-agent JPGs were visually inspected together: figures and watermark were readable, and the reply boxes and footers did not overlap. The supplied sample agents' single and two-agent layouts were also checked against the target heights in Chromium. This was not a physical-device or cross-browser test. Native share destinations, actual multiple downloads, spreadsheet compatibility, and comprehensive keyboard/accessibility checks have not been verified.
 
 © 2026 Sophie Tai. Prototype. All rights reserved.

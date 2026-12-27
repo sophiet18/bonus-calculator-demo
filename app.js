@@ -1,9 +1,14 @@
-import { samples, rules } from './rules.js';
+import { samples } from './rules.js';
 import { calculate, makeCSV, money } from './calculator.js';
+import { buildJpg, paginate, reportFilename, selectResults } from './report.js';
 
 const $ = id => document.getElementById(id);
 let results = null;
-let exportInProgress = false;
+let selection = new Set();
+let timer;
+let generation = 0;
+const cache = new Map();
+let prepared = null;
 
 const fields = [
   { key: 'role', label: 'Role', type: 'select', options: ['Agent', 'Senior Manager and above'] },
@@ -16,8 +21,19 @@ const fields = [
 
 function invalidate() {
   results = null;
+  selection.clear();
+  clearTimeout(timer);
+  generation++;
+  prepared = null;
+  cache.clear();
   $('csv').disabled = true;
+  $('share').disabled = true;
   $('jpg').disabled = true;
+  $('share').textContent = 'Share image';
+  $('select-all').disabled = true;
+  $('clear-selection').disabled = true;
+  $('selection').replaceChildren();
+  $('selection-help').textContent = 'Calculate to select agents.';
   $('summary').textContent = 'Calculate to refresh results.';
   $('results').replaceChildren();
 }
@@ -60,8 +76,7 @@ function addField(card, sample, index, field) {
 }
 
 function onEdit(event) {
-  const input = event.currentTarget;
-  input.removeAttribute('aria-invalid');
+  event.currentTarget.removeAttribute('aria-invalid');
   invalidate();
   $('error').textContent = '';
   $('status').textContent = 'Inputs changed. Recalculate before exporting.';
@@ -89,15 +104,11 @@ function loadSamples() {
   $('status').textContent = 'Eight fictional employees loaded.';
 }
 
-function readDraft() {
-  return samples.map(sample => ({ ...sample }));
-}
-
 function renderResults() {
   $('results').replaceChildren();
   for (const result of results) {
     const card = document.createElement('article');
-    card.className = 'result-card';
+    card.className = `result-card ${result.eligible ? 'eligible' : 'not-eligible'}`;
     const heading = document.createElement('h3');
     heading.textContent = `${result.id} · ${result.name}`;
     const role = document.createElement('p');
@@ -124,12 +135,11 @@ function renderResults() {
 function calculateTeam() {
   invalidate();
   $('error').textContent = '';
-  const draft = readDraft();
+  const draft = samples.map(sample => ({ ...sample }));
   for (const input of $('inputs').querySelectorAll('input, select')) {
     input.removeAttribute('aria-invalid');
     draft[Number(input.dataset.index)][input.dataset.field] = input.value;
   }
-
   try {
     results = draft.map((record, index) => {
       try {
@@ -146,16 +156,74 @@ function calculateTeam() {
     $('status').textContent = 'Correct the highlighted record before calculating.';
     return;
   }
-
   const total = results.reduce((sum, result) => sum + result.bonusCents, 0);
-  const eligibleCount = results.filter(result => result.eligible).length;
-  $('summary').textContent = `${results.length} agents · ${eligibleCount} eligible · Total ${money(total)}`;
+  $('summary').textContent = `${results.length} agents · ${results.filter(result => result.eligible).length} eligible · Total ${money(total)}`;
   renderResults();
   $('csv').disabled = false;
-  $('jpg').disabled = false;
-  $('status').textContent = 'Calculation complete. CSV and JPG reports are ready.';
+  $('select-all').disabled = false;
+  $('clear-selection').disabled = false;
+  for (const result of results) {
+    selection.add(result.id);
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = result.id;
+    checkbox.checked = true;
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) selection.add(result.id);
+      else selection.delete(result.id);
+      scheduleImages();
+    });
+    label.append(checkbox, document.createTextNode(` ${result.name} · ${result.id}`));
+    $('selection').append(label);
+  }
+  scheduleImages();
   $('summary').scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('summary').focus({ preventScroll: true });
+}
+
+function scheduleImages() {
+  clearTimeout(timer);
+  const current = ++generation;
+  prepared = null;
+  $('share').disabled = true;
+  $('jpg').disabled = true;
+  $('error').textContent = '';
+  const selected = selectResults(results, selection);
+  if (!selected.length) {
+    $('share').textContent = 'Share image';
+    $('selection-help').textContent = 'Select at least one agent to share or download a JPG.';
+    $('status').textContent = 'No agents selected. Select at least one agent to export an image.';
+    return;
+  }
+  $('selection-help').textContent = `${selected.length} agent${selected.length === 1 ? '' : 's'} selected.`;
+  $('share').textContent = 'Preparing image...';
+  $('status').textContent = 'Preparing the selected report images.';
+  const key = JSON.stringify(selected);
+  timer = setTimeout(async () => {
+    try {
+      let files = cache.get(key);
+      if (!files) {
+        const pages = paginate(selected);
+        const date = new Date();
+        const blobs = await Promise.all(pages.map((page, index) => buildJpg(page, selected, index + 1, pages.length, date)));
+        files = blobs.map((blob, index) => new File([blob], reportFilename(pages[index], selected.length, index + 1, pages.length), { type: 'image/jpeg' }));
+        if (current === generation) cache.set(key, files);
+      }
+      if (current !== generation) return;
+      prepared = files;
+      $('jpg').disabled = false;
+      $('share').disabled = false;
+      $('share').textContent = 'Share image';
+      $('status').textContent = `${files.length} JPG image${files.length === 1 ? '' : 's'} ready to share or download.`;
+    } catch (error) {
+      if (current !== generation) return;
+      $('share').textContent = 'Share image';
+      $('error').textContent = `Unable to prepare the JPG report: ${error.message}`;
+      $('status').textContent = 'Report image preparation failed. Change the selection or recalculate to retry.';
+      console.error(error);
+    }
+  }, 300);
 }
 
 function download(blob, filename) {
@@ -169,217 +237,64 @@ function download(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function wrapText(context, text, maxWidth) {
-  if (!context || typeof context.measureText !== 'function') {
-    throw new TypeError('wrapText requires a canvas context with a measureText method.');
-  }
-  const words = String(text).split(/\s+/);
-  const lines = [];
-  let line = '';
-  for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word;
-    if (line && context.measureText(candidate).width > maxWidth) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = candidate;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
-function reportSnapshot() {
-  return results.map(result => ({
-    ...result,
-    gates: result.gates.map(gate => ({ ...gate }))
-  }));
-}
-
-export function buildJpg(snapshot) {
-  const width = 1500;
-  const margin = 58;
-  const contentWidth = width - margin * 2;
-  const canvas = document.createElement('canvas');
-  const measure = canvas.getContext('2d');
-  if (!measure) throw new Error('Canvas text measurement is unavailable.');
-
-  measure.font = '700 36px system-ui, sans-serif';
-  const titleLines = wrapText(measure, 'Example Office Services — Year-End Bonus Summary', contentWidth);
-  measure.font = '20px system-ui, sans-serif';
-  const demoLines = wrapText(measure, `FICTIONAL DEMONSTRATION DATA | ${rules.period} | HKD | ${rules.version}`, contentWidth);
-  const eligibleCount = snapshot.filter(result => result.eligible).length;
-  const total = snapshot.reduce((sum, result) => sum + result.bonusCents, 0);
-  measure.font = '700 26px system-ui, sans-serif';
-  const summaryLines = wrapText(measure, `${snapshot.length} agents | ${eligibleCount} eligible | Total ${money(total)}`, contentWidth);
-
-  const blocks = snapshot.map(result => {
-    const gateLine = result.gates.map(gate => {
-      const mark = gate.status === 'met' ? 'Met' : gate.status === 'waived' ? 'Waived' : 'Not met';
-      return `${mark}: ${gate.label}`;
-    }).join(' | ');
-    measure.font = '700 23px system-ui, sans-serif';
-    const headingLines = wrapText(measure, `${result.id} · ${result.name}`, contentWidth);
-    measure.font = '18px system-ui, sans-serif';
-    const roleLines = wrapText(measure, `Role: ${result.role}`, contentWidth);
-    const metricsLines = wrapText(measure, `Combined NSC ${money(result.combinedNscCents)} | Rate ${result.rate}% | Bonus ${money(result.bonusCents)} | ${result.eligible ? 'Eligible' : 'Not eligible'}`, contentWidth);
-    measure.font = '17px system-ui, sans-serif';
-    const gateLines = wrapText(measure, `Gates — ${gateLine}`, contentWidth);
-    measure.font = '18px system-ui, sans-serif';
-    const messageLines = wrapText(measure, result.message, contentWidth);
-    const height = 24 + headingLines.length * 31 + roleLines.length * 26 +
-      metricsLines.length * 26 + gateLines.length * 25 + messageLines.length * 25 + 22;
-    return { result, headingLines, roleLines, metricsLines, gateLines, messageLines, height };
-  });
-
-  const recap = 'Rules recap: Agent gates are persistency ≥88%, 10 net cases, and at least one Life, Health, or Balanced route. Senior Manager and above need persistency ≥80% only. Combined NSC is life AFYP plus general NSC; the highest reached rate applies to all combined NSC. Bonuses round half up to cents.';
-  measure.font = '17px system-ui, sans-serif';
-  const recapLines = wrapText(measure, recap, contentWidth);
-  const replyTitle = 'Please reply to your manager: are you going to make the run?';
-  const replyText = 'Reply Yes, No or Not sure for your next rate, so your manager can plan support for the team.';
-  measure.font = '700 23px system-ui, sans-serif';
-  const replyTitleLines = wrapText(measure, replyTitle, contentWidth - 48);
-  measure.font = '18px system-ui, sans-serif';
-  const replyLines = wrapText(measure, replyText, contentWidth - 48);
-
-  const replyBoxHeight = 24 + replyTitleLines.length * 31 + replyLines.length * 27 + 26;
-  const boxTop = 42 + titleLines.length * 44 + demoLines.length * 28 + 20 +
-    summaryLines.length * 34 + 12 +
-    blocks.reduce((sum, block) => sum + block.height + 13, 0) +
-    15 + recapLines.length * 25 + 20;
-  const height = boxTop + replyBoxHeight + 36 + 30;
-
-  canvas.width = width * 2;
-  canvas.height = height * 2;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Canvas rendering is unavailable.');
-  context.scale(2, 2);
-  context.fillStyle = '#FFFFFF';
-  context.fillRect(0, 0, width, height);
-
-  let y = 42;
-  context.fillStyle = '#3B2A20';
-  context.font = '700 36px system-ui, sans-serif';
-  for (const line of titleLines) {
-    context.fillText(line, margin, y);
-    y += 44;
-  }
-  context.fillStyle = '#6B5547';
-  context.font = '20px system-ui, sans-serif';
-  for (const line of demoLines) {
-    context.fillText(line, margin, y);
-    y += 28;
-  }
-  y += 20;
-  context.fillStyle = '#B4472A';
-  context.font = '700 26px system-ui, sans-serif';
-  for (const line of summaryLines) {
-    context.fillText(line, margin, y);
-    y += 34;
-  }
-  y += 12;
-
-  for (const [index, block] of blocks.entries()) {
-    context.fillStyle = index % 2 === 0 ? '#FFF8F0' : '#FFFFFF';
-    context.strokeStyle = '#D9C7B5';
-    context.lineWidth = 1;
-    context.fillRect(margin - 14, y, contentWidth + 28, block.height);
-    context.strokeRect(margin - 14, y, contentWidth + 28, block.height);
-    let textY = y + 29;
-    context.fillStyle = '#3B2A20';
-    context.font = '700 23px system-ui, sans-serif';
-    for (const line of block.headingLines) {
-      context.fillText(line, margin, textY);
-      textY += 31;
-    }
-    context.font = '18px system-ui, sans-serif';
-    context.fillStyle = '#6B5547';
-    for (const line of block.roleLines) {
-      context.fillText(line, margin, textY);
-      textY += 26;
-    }
-    context.fillStyle = '#3B2A20';
-    for (const line of block.metricsLines) {
-      context.fillText(line, margin, textY);
-      textY += 26;
-    }
-    context.font = '17px system-ui, sans-serif';
-    context.fillStyle = '#3B2A20';
-    for (const line of block.gateLines) {
-      context.fillText(line, margin, textY);
-      textY += 25;
-    }
-    context.font = '18px system-ui, sans-serif';
-    context.fillStyle = '#3B2A20';
-    for (const line of block.messageLines) {
-      context.fillText(line, margin, textY);
-      textY += 25;
-    }
-    y += block.height + 13;
-  }
-
-  y += 15;
-  context.font = '17px system-ui, sans-serif';
-  context.fillStyle = '#3B2A20';
-  for (const line of recapLines) {
-    context.fillText(line, margin, y);
-    y += 25;
-  }
-  y += 20;
-  context.fillStyle = '#F7E7DC';
-  context.fillRect(margin - 4, boxTop, contentWidth + 8, replyBoxHeight);
-  context.strokeStyle = '#B4472A';
-  context.lineWidth = 2;
-  context.strokeRect(margin - 4, boxTop, contentWidth + 8, replyBoxHeight);
-  y = boxTop + 33;
-  context.fillStyle = '#3B2A20';
-  context.font = '700 23px system-ui, sans-serif';
-  for (const line of replyTitleLines) {
-    context.fillText(line, margin + 16, y);
-    y += 31;
-  }
-  context.font = '18px system-ui, sans-serif';
-  for (const line of replyLines) {
-    context.fillText(line, margin + 16, y);
-    y += 27;
-  }
-  y = boxTop + replyBoxHeight + 36;
-  context.fillStyle = '#6B5547';
-  context.font = '17px system-ui, sans-serif';
-  context.fillText('Bonus, Explained. · © 2026 Sophie Tai · Prototype · All rights reserved.', margin, y);
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(blob => blob
-      ? resolve(blob)
-      : reject(new Error('The browser could not encode the JPG report.')), 'image/jpeg', 0.92);
-  });
-}
-
-async function exportJpg() {
-  if (!results || exportInProgress) return;
-  exportInProgress = true;
-  const snapshot = reportSnapshot();
-  $('jpg').disabled = true;
-  $('error').textContent = '';
+function supportsFileSharing() {
+  if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function' || typeof File !== 'function') return false;
   try {
-    const blob = await buildJpg(snapshot);
-    download(blob, 'fictional-bonus-summary-year-end-2026.jpg');
-    $('status').textContent = 'JPG download requested. It reflects the results snapshot taken at export time.';
-  } catch (error) {
-    $('error').textContent = `JPG export failed: ${error.message}`;
-    $('status').textContent = 'The JPG report could not be exported.';
-    console.error(error);
-  } finally {
-    exportInProgress = false;
-    $('jpg').disabled = !results;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const data = canvas.toDataURL('image/jpeg');
+    if (!data.startsWith('data:image/jpeg;base64,')) return false;
+    const bytes = Uint8Array.from(atob(data.split(',')[1]), character => character.charCodeAt(0));
+    const testFile = new File([bytes], 'test.jpg', { type: 'image/jpeg' });
+    return navigator.canShare({ files: [testFile] });
+  } catch {
+    return false;
   }
 }
 
+const canShare = supportsFileSharing();
+$('share').hidden = !canShare;
+$('share-unavailable').hidden = canShare;
 $('load').addEventListener('click', loadSamples);
 $('calculate').addEventListener('click', calculateTeam);
 $('csv').addEventListener('click', () => {
-  if (results) {
-    download(new Blob([makeCSV(results)], { type: 'text/csv;charset=utf-8' }), 'fictional-bonus-report-year-end-2026.csv');
+  if (!results) return;
+  download(new Blob([makeCSV(results)], { type: 'text/csv;charset=utf-8' }), 'fictional-bonus-report-year-end-2026.csv');
+  $('status').textContent = 'CSV download requested for all calculated agents.';
+});
+for (const [id, checked] of [['select-all', true], ['clear-selection', false]]) {
+  $(id).addEventListener('click', () => {
+    for (const checkbox of $('selection').querySelectorAll('input')) {
+      checkbox.checked = checked;
+      if (checked) selection.add(checkbox.value);
+      else selection.delete(checkbox.value);
+    }
+    scheduleImages();
+  });
+}
+$('jpg').addEventListener('click', () => {
+  if (!prepared) return;
+  for (const file of prepared) download(file, file.name);
+  $('status').textContent = `${prepared.length} JPG download${prepared.length === 1 ? '' : 's'} requested.`;
+});
+$('share').addEventListener('click', () => {
+  if (!prepared) return;
+  $('error').textContent = '';
+  $('status').textContent = 'Opening the share sheet.';
+  const failed = error => {
+    if (error.name === 'AbortError') {
+      $('status').textContent = 'Sharing cancelled.';
+    } else {
+      $('status').textContent = 'Sharing failed. Use Download JPG instead.';
+      $('error').textContent = 'Sharing failed. Use Download JPG instead.';
+      console.error(error);
+    }
+  };
+  try {
+    navigator.share({ files: prepared }).then(() => {
+      $('status').textContent = 'Sharing completed.';
+    }).catch(failed);
+  } catch (error) {
+    failed(error);
   }
 });
-$('jpg').addEventListener('click', exportJpg);

@@ -14,7 +14,6 @@ const agent = overrides => ({
   persistency: '88.0',
   ...overrides
 });
-
 test('fictional sample bonuses, eligible count, and total', () => {
   const results = samples.map(calculate);
   assert.deepEqual(results.map(result => result.bonusCents), [
@@ -143,55 +142,4 @@ test('CSV has BOM, CRLF, quoted cells, formula guard, expected total, and fictio
   assert.ok(csv.includes('"344200.00"'));
   assert.ok(csv.includes('"demo-3.0"'));
   assert.equal(money(34420000), 'HK$344,200.00');
-});
-
-test('JPG report wraps actual text and places the footer below the reply box', async () => {
-  const previousDocument = globalThis.document;
-  const texts = [];
-  const rectangles = [];
-  const context = {
-    font: '',
-    measureText(text) { return { width: text.length * 9 }; },
-    scale() {},
-    fillRect() {},
-    strokeRect(x, y, width, height) { rectangles.push({ x, y, width, height }); },
-    fillText(text, x, y) { texts.push({ text, x, y }); }
-  };
-  const canvas = {
-    width: 0,
-    height: 0,
-    getContext() { return context; },
-    toBlob(callback, type, quality) {
-      assert.equal(type, 'image/jpeg');
-      assert.equal(quality, 0.92);
-      callback(new Blob(['report'], { type }));
-    }
-  };
-  globalThis.document = {
-    getElementById() { return { addEventListener() {} }; },
-    createElement(tag) {
-      assert.equal(tag, 'canvas');
-      return canvas;
-    }
-  };
-  try {
-    const { wrapText, buildJpg } = await import('./app.js');
-    assert.throws(() => wrapText(null, 'text', 100), /canvas context with a measureText method/);
-    assert.throws(() => wrapText('text', 100), /canvas context with a measureText method/);
-    const blob = await buildJpg(samples.map(calculate));
-    assert.equal(blob.type, 'image/jpeg');
-    assert.ok(texts.some(item => item.text.includes('FICTIONAL DEMONSTRATION DATA')));
-    assert.ok(texts.some(item => item.text.includes('8 agents | 5 eligible')));
-    for (const sample of samples) assert.ok(texts.some(item => item.text.includes(sample.id)));
-    assert.ok(texts.some(item => item.text.startsWith('Please reply to your manager:')));
-    assert.ok(!texts.some(item => item.text === '1384' || item.text === '1336'));
-    const replyBox = rectangles.at(-1);
-    const footer = texts.at(-1);
-    assert.match(footer.text, /^Bonus, Explained\./);
-    assert.equal(footer.y, replyBox.y + replyBox.height + 36);
-    assert.ok(canvas.height / 2 - footer.y >= 30);
-  } finally {
-    if (previousDocument === undefined) delete globalThis.document;
-    else globalThis.document = previousDocument;
-  }
 });
