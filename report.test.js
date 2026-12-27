@@ -21,7 +21,7 @@ test('selection filters agents and single reports omit other agents and totals',
   assert.match(text, /Morgan/);
   assert.match(text, /Not eligible/);
   assert.doesNotMatch(text, /Total|Avery|Jordan|Casey|Riley|Taylor|Sam|Quinn/);
-  assert.match(text, /Please reply to your manager/);
+  assert.match(text, /Please reply to your manager about closing the gap above/);
   assert.equal(reportFilename(selected, 1, 1, 1), 'fictional-bonus-EX-004-Morgan-year-end-2026.jpg');
 });
 
@@ -102,6 +102,13 @@ test('layout keeps message parts distinct and emphasizes the final line', () => 
   assert.ok(texts.some(command => command.text === 'Year-end 2026 · HKD · demo-3.0'));
   assert.ok(texts.some(command => command.text === 'Bonus, Explained. · © 2026 Sophie Tai'));
   assert.ok(texts.some(command => command.text === 'Prototype · All rights reserved.'));
+  const ineligibleLayout = layoutPage([results[4]], [results[4]], 1, 1, measure);
+  const ineligibleText = ineligibleLayout.commands.filter(command => command.type === 'text').map(command => command.text).join(' ');
+  assert.doesNotMatch(ineligibleText, /Not yet eligible\. To qualify:/);
+  assert.match(ineligibleText, /Once eligible, HK\$310,000\.00 NSC would pay 18% \(HK\$55,800\.00\)/);
+  assert.match(ineligibleText, /Please reply to your manager about closing the gap above\./);
+  assert.doesNotMatch(ineligibleText, /Please reply to your manager: are you going to make the run/);
+  assert.match(texts.map(command => command.text).join(' '), /Please reply to your manager: are you going to make the run/);
   const multiRoute = calculate({ ...samples[0], hpCases: '8' });
   const routeLayout = layoutPage([multiRoute], [multiRoute], 1, 1, measure);
   const routeText = routeLayout.commands.filter(command => command.type === 'text');

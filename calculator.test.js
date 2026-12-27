@@ -30,14 +30,14 @@ test('agent persistency gate passes at 88.0 and fails at 87.9', () => {
   assert.equal(calculate(agent({ persistency: '88.0' })).eligible, true);
   const below = calculate(agent({ persistency: '87.9' }));
   assert.equal(below.eligible, false);
-  assert.match(below.message, /0\.1 more persistency points/);
+  assert.match(below.gateLines[1].text, /0\.1 more points needed/);
 });
 
 test('agent net-case gate passes at 10 and fails at 9', () => {
   assert.equal(calculate(agent({ netCases: '10' })).eligible, true);
   const below = calculate(agent({ netCases: '9' }));
   assert.equal(below.eligible, false);
-  assert.match(below.message, /1 more net case/);
+  assert.match(below.gateLines[1].text, /1 more needed/);
 });
 
 test('Life route passes at HK$80,000 and fails one cent below', () => {
@@ -99,10 +99,10 @@ test('Taylor has next-rate guidance and Quinn is at the top rate', () => {
 
 test('ineligible messages explain Morgan and Riley shortfalls', () => {
   const morgan = calculate(samples[3]);
-  assert.match(morgan.message, /2 more net cases/);
+  assert.match(morgan.gateLines[1].text, /2 more needed/);
   assert.match(morgan.message, /Once eligible, HK\$300,000\.00 NSC would pay 18% \(HK\$54,000\.00\)/);
   const riley = calculate(samples[4]);
-  assert.match(riley.message, /0\.5 more persistency points/);
+  assert.match(riley.gateLines[1].text, /0\.5 more points needed/);
   assert.match(riley.message, /HK\$310,000\.00 NSC would pay 18%/);
 });
 
@@ -117,8 +117,11 @@ test('message parts preserve the original joined explanations', () => {
   assert.deepEqual(quinn.messageParts, ['You have reached the top rate of 28% (HK$196,000.00).']);
   const morgan = calculate(samples[3]);
   assert.deepEqual(morgan.messageParts, [
-    'Not yet eligible. To qualify: 2 more net cases.',
     'Once eligible, HK$300,000.00 NSC would pay 18% (HK$54,000.00).'
+  ]);
+  const riley = calculate(samples[4]);
+  assert.deepEqual(riley.messageParts, [
+    'Once eligible, HK$310,000.00 NSC would pay 18% (HK$55,800.00).'
   ]);
   for (const result of [avery, quinn, morgan]) assert.equal(result.message, result.messageParts.join(' '));
 });
@@ -139,8 +142,13 @@ test('compact gates describe routes, senior exceptions and unmet shortfalls', ()
   ]);
   const morgan = calculate(samples[3]);
   assert.deepEqual(morgan.gateLines.map(line => line.text), [
-    'Met: persistency, product route',
+    'Met: persistency, product route (Life route)',
     'Not met: Net cases at least 10 (2 more needed)'
+  ]);
+  const riley = calculate(samples[4]);
+  assert.deepEqual(riley.gateLines.map(line => line.text), [
+    'Met: net cases, product route (Balanced route)',
+    'Not met: Persistency at least 88% (0.5 more points needed)'
   ]);
   const none = calculate(agent({ persistency: '80', netCases: '0', hpCases: '0', lifeAfyp: '0' }));
   assert.equal(none.gateLines.length, 3);

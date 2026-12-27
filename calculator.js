@@ -72,14 +72,8 @@ function resultMessageParts(result, eligibleRate, nextTier) {
       EMPHASIS
     ];
   }
-  const shortfalls = result.gates
-    .filter(gate => gate.status === 'not met')
-    .map(gate => gate.shortfall);
   const hypotheticalBonus = roundedBonus(result.combinedNscCents, eligibleRate);
-  return [
-    `Not yet eligible. To qualify: ${shortfalls.join('; ')}.`,
-    `Once eligible, ${money(result.combinedNscCents)} NSC would pay ${eligibleRate}% (${money(hypotheticalBonus)}).`
-  ];
+  return [`Once eligible, ${money(result.combinedNscCents)} NSC would pay ${eligibleRate}% (${money(hypotheticalBonus)}).`];
 }
 
 function compactGates(result, routes) {
@@ -94,7 +88,10 @@ function compactGates(result, routes) {
     }];
   }
   const names = ['persistency', 'net cases', 'product route'];
-  const met = result.gates.flatMap((gate, index) => gate.status === 'met' ? [names[index]] : []);
+  const met = result.gates.flatMap((gate, index) => {
+    if (gate.status !== 'met') return [];
+    return [index === 2 && gate.route ? `${names[index]} (${gate.route} route)` : names[index]];
+  });
   const lines = met.length ? [{ text: `Met: ${met.join(', ')}` }] : [];
   result.gates.forEach((gate, index) => {
     if (gate.status !== 'not met') return;

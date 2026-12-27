@@ -4,7 +4,8 @@ import { rules } from './rules.js';
 export const WIDTH = 1080;
 const MARGIN = 48;
 const CONTENT = WIDTH - 2 * MARGIN;
-const REPLY = 'Please reply to your manager: are you going to make the run?';
+const ELIGIBLE_REPLY = 'Please reply to your manager: are you going to make the run?';
+const INELIGIBLE_REPLY = 'Please reply to your manager about closing the gap above.';
 
 export function selectResults(results, selectedIds) {
   const selected = new Set(selectedIds);
@@ -157,7 +158,8 @@ function makeLayout(page, selected, part, totalParts, context, base) {
   const replyBox = { type: 'reply', x: MARGIN - 4, y, width: CONTENT + 8, height: 0 };
   commands.push(replyBox);
   y += base * 0.4;
-  addText(REPLY, base, 700, MARGIN + 12, CONTENT - 24);
+  const reply = page.every(result => result.eligible) ? ELIGIBLE_REPLY : INELIGIBLE_REPLY;
+  addText(reply, base, 700, MARGIN + 12, CONTENT - 24);
   y += base * 0.4;
   replyBox.height = y - replyBox.y;
   y += base * 0.6;
