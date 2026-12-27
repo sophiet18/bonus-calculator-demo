@@ -7,12 +7,12 @@ export const money = cents => `HK$${(cents / 100).toLocaleString('en-HK', {
 })}`;
 export const nscBreakdown = (result, locale = 'en') =>
   locale === 'zh-HK'
-    ? `${z('lifeProduct')} ${moneyZh(result.lifeAfypCents)} + ${z('otherProducts')} ${moneyZh(result.generalNscCents)}`
+    ? `${z('lifeProduct')} ${moneyZh(result.lifeAfypCents)}\n${z('otherProducts')} ${moneyZh(result.generalNscCents)}`
     : `Life products (AFYP) ${money(result.lifeAfypCents)} + Other products ${money(result.generalNscCents)}`;
 export const EMPHASIS = 'Settle here, or make the run.';
 
 export function parseCents(value) {
-  const text = String(value ?? '');
+  const text = String(value ?? '').trim();
   if (!/^\d+(?:\.\d{1,2})?$/.test(text)) {
     throw new Error('Amount must contain digits and at most two decimal places.');
   }
@@ -25,7 +25,7 @@ export function parseCents(value) {
 }
 
 function parseWholeNumber(value, label) {
-  const text = String(value ?? '');
+  const text = String(value ?? '').trim();
   if (!/^\d+$/.test(text) || !Number.isSafeInteger(Number(text))) {
     throw new Error(`${label} must be a non-negative whole number.`);
   }
@@ -33,7 +33,7 @@ function parseWholeNumber(value, label) {
 }
 
 function parsePersistency(value) {
-  const text = String(value ?? '');
+  const text = String(value ?? '').trim();
   const persistency = Number(text);
   if (!/^\d+(?:\.\d)?$/.test(text) || persistency > 100) {
     throw new Error('Persistency must be 0–100 with at most one decimal place.');
@@ -190,7 +190,7 @@ export function calculate(record, locale = 'en') {
 
 export function csvCell(value) {
   let text = String(value ?? '');
-  if (typeof value === 'string' && /^[\s\uFEFF]*[=+\-@]/u.test(text)) text = `'${text}`;
+  if (typeof value === 'string' && (/^[\s\uFEFF]*[=+\-@]/u.test(text) || /^[\t\r\n]/u.test(text))) text = `'${text}`;
   return `"${text.replaceAll('"', '""')}"`;
 }
 

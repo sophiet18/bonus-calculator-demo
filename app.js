@@ -4,6 +4,19 @@ import { buildJpg, paginate, reportFilename, selectResults } from './report.js';
 import { applyStaticLocale, displayName, moneyZh, z, zhCalculationError, zhDownloads, zhReady, zhReportError, zhRole, zhSelected, zhSummary } from './i18n.js';
 
 const $ = id => document.getElementById(id);
+function appendChineseText(element, text) {
+  const pattern = /(?:人壽產品業績\(AFYP\)|其他產品|合計淨銷售額\(NSC\)|NSC)\s+HK\$[\d,.]+|HK\$[\d,.]+/g;
+  let offset = 0;
+  for (const match of text.matchAll(pattern)) {
+    element.append(document.createTextNode(text.slice(offset, match.index)));
+    const span = document.createElement('span');
+    span.className = 'amount-unit';
+    span.textContent = match[0];
+    element.append(span);
+    offset = match.index + match[0].length;
+  }
+  element.append(document.createTextNode(text.slice(offset)));
+}
 let results = null;
 let selection = new Set();
 let timer;
@@ -123,14 +136,17 @@ function renderResults() {
     const role = document.createElement('p');
     role.className = 'result-meta';
     role.textContent = locale === 'zh-HK'
-      ? zhRole(result.role)
+      ? `${z('role')}：${zhRole(result.role)}`
       : result.role;
     const total = document.createElement('p');
     total.className = 'result-total';
-    total.textContent = `${locale === 'zh-HK' ? z('totalNsc') : 'NSC (total)'} ${locale === 'zh-HK' ? moneyZh(result.combinedNscCents) : money(result.combinedNscCents)}`;
+    const totalText = `${locale === 'zh-HK' ? z('totalNsc') : 'NSC (total)'} ${locale === 'zh-HK' ? moneyZh(result.combinedNscCents) : money(result.combinedNscCents)}`;
+    if (locale === 'zh-HK') appendChineseText(total, totalText);
+    else total.textContent = totalText;
     const breakdown = document.createElement('p');
     breakdown.className = 'result-breakdown';
-    breakdown.textContent = nscBreakdown(result, locale);
+    if (locale === 'zh-HK') appendChineseText(breakdown, nscBreakdown(result, locale));
+    else breakdown.textContent = nscBreakdown(result, locale);
     const detail = document.createElement('p');
     detail.textContent = locale === 'zh-HK'
       ? `${z('rate')} ${result.rate}% · ${z('bonus')} ${moneyZh(result.bonusCents)} · ${result.eligible ? z('eligible') : z('ineligible')}`
@@ -139,13 +155,14 @@ function renderResults() {
     gateList.className = 'result-gates';
     for (const gate of result.gateLines) {
       const item = document.createElement('p');
+      const text = locale === 'zh-HK' ? gate.text.replace(' · ', '\n') : gate.text;
       if (gate.bold) {
-        const index = gate.text.indexOf(gate.bold);
+        const index = text.indexOf(gate.bold);
         const strong = document.createElement('strong');
         strong.textContent = gate.bold;
-        item.append(document.createTextNode(gate.text.slice(0, index)), strong, document.createTextNode(gate.text.slice(index + gate.bold.length)));
+        item.append(document.createTextNode(text.slice(0, index)), strong, document.createTextNode(text.slice(index + gate.bold.length)));
       } else {
-        item.textContent = gate.text;
+        item.textContent = text;
       }
       gateList.append(item);
     }
@@ -153,7 +170,8 @@ function renderResults() {
     message.className = 'result-message';
     for (const part of result.messageParts) {
       const line = document.createElement('p');
-      line.textContent = part;
+      if (locale === 'zh-HK') appendChineseText(line, part);
+      else line.textContent = part;
       if (part === EMPHASIS || part === z('emphasis')) line.className = 'message-emphasis';
       message.append(line);
     }

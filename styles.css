@@ -307,18 +307,25 @@ button:disabled {
 .result-breakdown {
   margin-top: 0;
   font-size: 0.9em;
+  white-space: pre-line;
+}
+
+.amount-unit {
+  white-space: nowrap;
 }
 
 .result-gates {
-  margin: 12px 0;
+  margin: 12px 0 0.6em;
 }
 
 .result-gates p {
   margin: 3px 0;
+  white-space: pre-line;
 }
 
 .result-message p {
-  margin: 0 0 0.3em;
+  margin: 0;
+  line-height: 1.25;
 }
 
 .result-message p:last-child {
@@ -326,7 +333,7 @@ button:disabled {
 }
 
 .result-message p.message-emphasis {
-  margin: 0.6em 0;
+  margin: 0.6em 0 0;
   font-size: 1.15em;
   font-weight: 700;
 }

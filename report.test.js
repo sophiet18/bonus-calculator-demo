@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculate } from './calculator.js';
 import { samples } from './rules.js';
-import { buildJpg, layoutPage, paginate, reportFilename, selectResults, watermarkText, wrapText } from './report.js';
+import { buildJpg, layoutPage, paginate, reportFilename, selectResults, watermarkText, wrapChinese, wrapText } from './report.js';
 
 const results = samples.map(calculate);
 const measure = {
@@ -136,14 +136,16 @@ test('layout keeps message parts distinct and emphasizes the final line', () => 
   const second = texts.find(command => command.text.startsWith('You are'));
   const emphasis = texts.find(command => command.text === 'Settle here, or make the run.');
   assert.ok(first && second && emphasis);
-  assert.ok(second.y > first.y + first.size * 1.25);
+  assert.ok(second.y >= first.y + first.size * 1.25);
   assert.ok(emphasis.y > second.y);
   assert.equal(emphasis.weight, 700);
   assert.equal(emphasis.size, layout.base * 1.15);
   const emphasisIndex = texts.indexOf(emphasis);
   const preceding = texts[emphasisIndex - 1];
   assert.ok(emphasis.y - (preceding.y + preceding.size * 1.25) >= layout.base * 0.59);
-  assert.ok(layout.replyBox.y - (emphasis.y + emphasis.size * 1.25) >= layout.base * 0.59);
+  const card = layout.commands.find(command => command.type === 'card');
+  assert.ok(Math.abs((card.y + card.height) - (emphasis.y + emphasis.size * 1.25) - layout.base * 0.35) < 0.01);
+  assert.ok(second.y - (first.y + first.size * 1.25) < emphasis.y - (preceding.y + preceding.size * 1.25));
   const bold = texts.find(command => command.text.trim() === 'Life route');
   assert.equal(bold.weight, 700);
   assert.ok(texts.some(command => command.text === 'FICTIONAL DEMONSTRATION DATA'));
@@ -162,6 +164,38 @@ test('layout keeps message parts distinct and emphasizes the final line', () => 
   const routeText = routeLayout.commands.filter(command => command.type === 'text');
   assert.ok(routeText.some(command => command.weight === 700 && command.text.trim() === 'Life route'));
   assert.ok(routeText.some(command => command.weight === 400 && command.text.includes('(also met:')));
+});
+
+test('Chinese wrapping keeps currency runs and punctuation together', () => {
+  const context = { measureText: text => ({ width: [...text].length }) };
+  for (const width of [23, 25, 30, 35]) {
+    const text = '您尚欠NSC HK$50,000，合資格取得15%花紅比率。人壽產品業績(AFYP) HK$40,000，繼續努力爭取。請回覆上線經理會否繼續努力。';
+    const lines = wrapChinese(context, text, width);
+    assert.ok(lines.every(line => [...line].length <= width));
+    assert.ok(lines.every(line => !/^[，、：；。！？）)」』】]/u.test(line)));
+    assert.ok(lines.every(line => !/[（(「『【]$/u.test(line)));
+    assert.ok([...lines.at(-1)].length > 1);
+    assert.equal(lines.join('').replace(/\s/g, ''), text.replace(/\s/g, ''));
+    assert.ok(lines.some(line => line.includes('NSC HK$50,000')));
+    assert.ok(lines.some(line => line.includes('HK$40,000')));
+    assert.ok(lines.some(line => line.includes('(AFYP)')));
+  }
+});
+
+test('English and Chinese report messages have a smaller normal gap than the emphasis gap', () => {
+  for (const locale of ['en', 'zh-HK']) {
+    const result = calculate(samples[0], locale);
+    const layout = layoutPage([result], [result], 1, 1, measure, locale);
+    const texts = layout.commands.filter(command => command.type === 'text');
+    const first = texts.find(command => command.text.startsWith(locale === 'en' ? 'You already' : '您已經'));
+    const second = texts.find(command => command.text.startsWith(locale === 'en' ? 'You are' : '您尚欠'));
+    const emphasis = texts.find(command => command.text === (locale === 'en' ? 'Settle here, or make the run.' : '就此為止，還是繼續努力爭取？'));
+    assert.ok(first && second && emphasis);
+    const beforeEmphasis = texts[texts.indexOf(emphasis) - 1];
+    const normalGap = second.y - (first.y + first.size * 1.25);
+    const emphasisGap = emphasis.y - (beforeEmphasis.y + beforeEmphasis.size * 1.25);
+    assert.ok(normalGap < emphasisGap);
+  }
 });
 
 test('each JPG is encoded with a tiled watermark after report content', async () => {

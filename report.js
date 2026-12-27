@@ -47,6 +47,48 @@ export function wrapText(context, text, maxWidth) {
   return lines;
 }
 
+export function wrapChinese(context, text, maxWidth) {
+  if (!context || typeof context.measureText !== 'function') {
+    throw new TypeError('wrapChinese requires a canvas context with a measureText method.');
+  }
+  const opening = /[（(「『【《〈]$/u;
+  const closing = /^[，、：；。！？）)」』】》〉]/u;
+  const result = [];
+  for (const paragraph of String(text).split('\n')) {
+    const tokens = paragraph.match(/(?:人壽產品業績\(AFYP\)|其他產品|合計淨銷售額\(NSC\)|NSC)\s+HK\$[\d,]+(?:\.\d+)?|HK\$[\d,]+(?:\.\d+)?|\([A-Za-z&]+\)|[A-Za-z][A-Za-z\d.%-]*(?:-\d+)?|\d[\d,.]*%?|\s+|./gu) || [];
+    const memo = new Map();
+    const solve = start => {
+      while (start < tokens.length && /^\s+$/u.test(tokens[start])) start++;
+      if (start === tokens.length) return { cost: 0, lines: [] };
+      if (memo.has(start)) return memo.get(start);
+      let best = null;
+      let line = '';
+      for (let end = start; end < tokens.length; end++) {
+        line += tokens[end];
+        const content = line.trimEnd();
+        if (context.measureText(content).width > maxWidth) break;
+        if (!content || opening.test(content)) continue;
+        let next = end + 1;
+        while (next < tokens.length && /^\s+$/u.test(tokens[next])) next++;
+        if (next < tokens.length && closing.test(tokens[next])) continue;
+        const tail = solve(next);
+        if (!tail) continue;
+        const width = context.measureText(content).width;
+        const penalty = next === tokens.length ? (Array.from(content).length === 1 ? 1e9 : 0)
+          : Math.pow(maxWidth - width, 2) + (/[，、：；。]$/u.test(content) ? 0 : maxWidth * 3);
+        const candidate = { cost: penalty + tail.cost, lines: [content, ...tail.lines] };
+        if (!best || candidate.cost < best.cost) best = candidate;
+      }
+      memo.set(start, best);
+      return best;
+    };
+    const wrapped = solve(0);
+    if (!wrapped) throw new Error('Text cannot fit within the report width.');
+    result.push(...wrapped.lines);
+  }
+  return result;
+}
+
 export function watermarkText(page, part, totalParts, date = new Date(), locale = 'en') {
   const time = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Hong_Kong', dateStyle: 'medium', timeStyle: 'short'
@@ -66,7 +108,7 @@ function makeLayout(page, selected, part, totalParts, context, base, locale = 'e
   let y = 38;
   const addText = (text, size, weight = 400, x = MARGIN, width = CONTENT) => {
     context.font = `${weight} ${size}px ${FONT}`;
-    const lines = wrapText(context, text, width);
+    const lines = locale === 'zh-HK' ? wrapChinese(context, text, width) : wrapText(context, text, width);
     const lineHeight = size * 1.25;
     for (const line of lines) {
       commands.push({ type: 'text', text: line, x, y, size, weight, width });
@@ -75,7 +117,7 @@ function makeLayout(page, selected, part, totalParts, context, base, locale = 'e
   };
   const addGate = (gate, size, x, width) => {
     if (!gate.bold || locale === 'zh-HK') {
-      addText(gate.text, size, 400, x, width);
+      addText(locale === 'zh-HK' ? gate.text.replace(' · ', '\n') : gate.text, size, 400, x, width);
       return;
     }
     const boldStart = gate.text.indexOf(gate.bold);
@@ -136,7 +178,7 @@ function makeLayout(page, selected, part, totalParts, context, base, locale = 'e
     const w = CONTENT - 24;
     addText(`${displayName(result, locale)} · ${result.id}`, base * (single ? 1.3 : 1), 700, x, w);
     addText(locale === 'zh-HK'
-      ? `${z('role')}: ${zhRole(result.role)}`
+      ? `${z('role')}：${zhRole(result.role)}`
       : `Role: ${result.role}`, base * 0.9, 400, x, w);
     if (single) {
       addText(locale === 'zh-HK' ? (result.eligible ? z('eligible') : z('ineligible')) : (result.eligible ? 'Eligible' : 'Not eligible'), base * 1.3, 700, x, w);
@@ -152,14 +194,12 @@ function makeLayout(page, selected, part, totalParts, context, base, locale = 'e
     for (const gate of result.gateLines) {
       addGate(gate, base * 0.9, x, w);
     }
-    y += base * 0.2;
+    y += base * 0.6;
     for (const [index, message] of result.messageParts.entries()) {
       if (message === EMPHASIS || message === z('emphasis')) {
         y += base * 0.6;
         addText(message, base * 1.15, 700, x, w);
-        y += base * 0.6;
       } else {
-        if (index) y += base * 0.2;
         addText(message, base * 0.9, 400, x, w);
       }
     }

@@ -65,7 +65,7 @@ NSC is the total credit from all products. For life products it is measured by A
 | HK$400,000.00 | 24% |
 | HK$500,000.00 or more | 28% |
 
-Money inputs accept digits with no more than two decimal places and are capped at HK$1,000,000,000.00 per field. Persistency accepts 0–100 with at most one decimal place. Bonus calculations use integer cents and round half up; the total is the sum of individually rounded bonuses.
+Money inputs accept digits with no more than two decimal places and are capped at HK$1,000,000,000.00 per field. Persistency accepts 0–100 with at most one decimal place. Leading and trailing whitespace is ignored on numeric inputs. Bonus calculations use integer cents and round half up; the total is the sum of individually rounded bonuses.
 
 ## Sample team
 
@@ -111,6 +111,8 @@ npm test
 | `i18n.js` | Chinese dynamic text, names, number formatting, and static language switching |
 | `i18n.test.js` | Static translation round-trip and Chinese result formatting tests |
 | `calculator.test.js` | Automated tests for rules, thresholds, rounding, validation, messages, and CSV |
+| `calculator.audit.test.js` | Independent reference comparisons, boundary and input tests |
+| `app.test.js` | Result and export invalidation after edits |
 | `report.test.js` | Automated tests for selection, layout, pagination, watermarking, and JPG encoding |
 | `package.json` | ES-module project metadata and the `npm test` command |
 
@@ -124,6 +126,6 @@ The code was developed with AI-assisted tools. The implementation and rule examp
 
 Static page translations live on their elements in `index.html` as `data-zh`; the original English text is retained for switching back. Use separate child elements for independently translated text in mixed markup, and `data-zh-aria` for translated `aria-label` attributes. JavaScript-generated Chinese text lives in `i18n.js`.
 
-**Verification:** `npm test` exercises the calculator, translations, report layout, and font-failure behavior. A local Chromium check covered language switching, result text, selection preservation, and the font-load error. Google Fonts could not be reached in that environment, so actual Chinese JPGs, their font rendering, overlap, and watermarks were not visually verified. Native sharing, physical devices, cross-browser behavior, and spreadsheet compatibility were not checked.
+**Verification:** `npm test` exercises the calculator, including 2,400 generated records against an independent reference, translations, report layout, and font-failure behavior. A local Chromium check covered Chinese result text, invalidation after edits, and font-load errors for the requested report selections. Google Fonts could not be reached in that environment, so actual Chinese JPGs, their font rendering, overlap, and watermarks were not visually verified. Native sharing, physical devices, cross-browser behavior, and spreadsheet compatibility were not checked.
 
 © 2026 Sophie Tai. Prototype. All rights reserved.
