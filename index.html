@@ -1,1 +1,135 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bonus Calculator Demo</title><link rel="stylesheet" href="styles.css"><script type="module" src="app.js"></script></head><body><main><header><p class="eyebrow">ADMINISTRATIVE WORKFLOW PROTOTYPE</p><h1>Bonus, Explained.</h1><p>Review performance, calculate bonuses, and export a clear report—all in one place.</p><p>Designed by Sophie Tai · Built with Perplexity</p></header><aside>Fictional demonstration only. Do not enter real employee or company information. Changes are not saved.</aside><section><h2>Try the workflow</h2><button id="load">Load / reset sample data</button><p id="status" role="status" aria-live="polite">Load the fictional team to begin.</p><div class="scroll" tabindex="0" role="region" aria-label="Editable sample data"><table><caption>Sample inputs · eligible project revenue in HKD</caption><thead><tr><th>Employee</th><th>Revenue (HKD)</th><th>Quality / 100</th></tr></thead><tbody id="inputs"></tbody></table></div><div class="actions"><button id="calculate" disabled>Calculate bonuses</button><button id="csv" disabled>Export CSV</button><button id="png" disabled>Export report as PNG</button></div><p id="error" role="alert"></p></section><section id="report"><p class="eyebrow">FICTIONAL DEMONSTRATION DATA</p><h2>Example Office Services — Bonus Summary</h2><p>September 2026 · HKD · Rules demo-2.0</p><p id="summary">Calculate to see results.</p><div id="results"></div></section><section><h2>Transparent fictional rules</h2><ul><li>Quality below 90: no bonus.</li><li>Quality at least 90 and revenue below HK$100,000.00: no bonus.</li><li>Quality at least 90 and revenue HK$100,000.00 to below HK$500,000.00: 8%.</li><li>Quality at least 90 and revenue HK$500,000.00 or more: 12%.</li></ul><p>The rate applies to all eligible revenue. Each bonus is rounded to the nearest cent, half-cent ties up; the total sums those rounded bonuses.</p></section><section><h2>A core workflow. Room to adapt.</h2><p>Possible adaptations: role-based rules, service-period adjustments, alternative qualification routes, approved exceptions, and custom reporting. Not implemented in this demo.</p></section><footer><p>Bonus, Explained. · Sophie Tai · Fictional portfolio demo</p><p>Built with Perplexity. Published for portfolio review; no open-source licence is granted. Please do not present this project as your own work.</p><p>Fictional prototype, not a payroll system or compensation advice. PNG exports contain calculated report data only; they are not screenshots of your device.</p></footer></main></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#FFF8F0">
+    <title data-zh="年終花紅指南 | 年終花紅計算機">Bonus, Explained. | Fictional Bonus Calculator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;700;800&family=Noto+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <div class="language-toggle" aria-label="Language" data-zh-aria="語言">
+          <button id="language-en" type="button" aria-pressed="true" data-zh="English">English</button>
+          <button id="language-zh" type="button" aria-pressed="false" data-zh="繁體中文">繁體中文</button>
+        </div>
+        <p class="eyebrow" data-zh="虛構行政工作流程原型">FICTIONAL ADMINISTRATIVE WORKFLOW PROTOTYPE</p>
+        <h1 id="site-title" data-zh="年終花紅指南">Bonus, Explained.</h1>
+        <p id="hero-placeholder" class="hero-copy" data-zh="這個花紅計算機讓數字自己說話。當團隊能看見完整全貌，方向就會對齊，大家亦不會再陷於不斷重複提問的循環。管理層便能擺脫重複解答同樣問題的負擔，專注於更好地帶領團隊，從而建立更良好的領導文化。">This bonus calculator makes the math speak for itself. Seeing the full picture aligns teams on direction so managers stop chasing homework.</p>
+      </header>
+
+      <aside class="fictional-note">
+        <strong data-zh="僅供虛構示範。">Fictional demonstration only.</strong> <span data-zh="請勿輸入真實員工或公司資料。所作更改只會保留在此瀏覽器的本次瀏覽中，不會被儲存。">Do not enter real employee or company information. Changes stay in this browser session and are not saved.</span>
+      </aside>
+
+      <section aria-labelledby="story-title">
+        <h2 id="story-title" data-zh="為何建立這個工具">Why I built this</h2>
+        <p id="story-placeholder" data-zh="我最初製作這個工具的內部版本，是為了供一個以佣金為主的保險銷售團隊使用，時間早於行政團隊推出官方計算機之前。此工具僅供團隊內部使用。由於真實的花紅計劃包含多個互相牽連的環節，單靠人手計算既耗時，亦容易出錯，因此我希望把整個流程簡化。">I first made a version of this as an internal tool for a commission-based insurance sales team, before the administration team released its own official calculator. It was for team internal use only; the real scheme had several moving parts, so working it out by hand was slow and error-prone.</p>
+        <p id="story-placeholder-2" data-zh="這個公開的作品集示範與真實計劃完全無關，內容純屬虛構。它希望說明，花紅從來不只是一個數字——多重資格門檻、合併計算的業績、階梯式比率，以至按職級制訂的例外安排，都會共同影響最終結果。">This public portfolio demo is independently fictional and unrelated to any real scheme. It shows why a bonus is not just one number: several gates, combined credit, tiered rates, and role-based exceptions all shape the result.</p>
+      </section>
+
+      <section aria-labelledby="rules-title">
+        <h2 id="rules-title" data-zh="年終花紅如何釐定">How the bonus is decided</h2>
+        <div class="step-grid">
+          <article class="step-card">
+            <p class="step-number" data-zh="步驟 1">STEP 1</p>
+            <h3 data-zh="通過年終花紅門檻">Pass the entry gates</h3>
+            <p data-zh="代理人須達到續保率至少 88%、保單數目至少 10，並至少符合一條產品路徑：人壽業績路徑、健康及危疾產品路徑或均衡產品路徑。高級職級（高級經理或以上）只需續保率至少 80%，毋須符合保單數目及產品路徑門檻。">Agents need persistency of at least 88%, 10 net cases, and at least one product route: Life, Health, or Balanced. Senior Manager and above need persistency of at least 80%; their net-case and product-route gates are waived.</p>
+          </article>
+          <article class="step-card">
+            <p class="step-number" data-zh="步驟 2">STEP 2</p>
+            <h3 data-zh="合併業績並確定比率">Combine credit and find the rate</h3>
+            <p data-zh="淨銷售額(NSC)是所有產品的總業績，人壽產品以人壽產品業績(AFYP)計算。合計淨銷售額(NSC)等於人壽產品業績(AFYP)加其他產品的淨銷售額(NSC)。所達最高級別的比率適用於全部合計淨銷售額(NSC)，而不只是超出門檻的部分。不合資格者的比率為 0%。">NSC is the total credit from all products. For life products it is measured by AFYP. NSC (total) is life-product AFYP plus other-product NSC. The highest reached tier's rate applies to all NSC (total), not only the credit above a threshold. An ineligible person has a 0% rate.</p>
+          </article>
+          <article class="step-card">
+            <p class="step-number" data-zh="步驟 3">STEP 3</p>
+            <h3 data-zh="套用高級職級例外">Apply senior-role exceptions</h3>
+            <p data-zh="高級職級須達續保率至少 80%，並豁免保單數目及產品路徑門檻，其後按同一級別表決定比率。">Senior Manager and above need persistency of at least 80%; the net-case and product-route gates are waived. The same tiers then set their rate.</p>
+          </article>
+        </div>
+        <div class="table-wrap">
+          <table>
+          <caption id="tiers-caption" data-zh="虛構合計淨銷售額(NSC)級別 · 年終 2026 · HKD">Fictional NSC (total) tiers · Year-end 2026 · HKD</caption>
+            <thead>
+              <tr><th id="nsc-tier-header" scope="col" data-zh="合計淨銷售額(NSC)由">NSC (total) from</th><th id="tier-rate-header" scope="col" data-zh="比率">Rate</th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-zh="HK$0.00">HK$0.00</td><td data-zh="0%">0%</td></tr>
+              <tr><td data-zh="HK$100,000.00">HK$100,000.00</td><td data-zh="8%">8%</td></tr>
+              <tr><td data-zh="HK$150,000.00">HK$150,000.00</td><td data-zh="10%">10%</td></tr>
+              <tr><td data-zh="HK$200,000.00">HK$200,000.00</td><td data-zh="12%">12%</td></tr>
+              <tr><td data-zh="HK$250,000.00">HK$250,000.00</td><td data-zh="15%">15%</td></tr>
+              <tr><td data-zh="HK$300,000.00">HK$300,000.00</td><td data-zh="18%">18%</td></tr>
+              <tr><td data-zh="HK$350,000.00">HK$350,000.00</td><td data-zh="21%">21%</td></tr>
+              <tr><td data-zh="HK$400,000.00">HK$400,000.00</td><td data-zh="24%">24%</td></tr>
+              <tr><td><span data-zh="HK$500,000.00">HK$500,000.00</span> <span data-zh="或以上">or more</span></td><td><span data-zh="28%">28%</span> <span data-zh="最高比率">top rate</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="fine-print" data-zh="淨銷售額(NSC)指淨銷售額。人壽產品業績(AFYP)指年化首年保費。H&amp;P 指健康及危疾產品。金額以數字輸入，最多兩位小數，每項上限 HK$1,000,000,000.00。花紅按四捨五入計至仙，總額為各人已四捨五入花紅之總和。">NSC means net sales credit. AFYP means annualised first-year premium. H&amp;P means health products. Amounts are entered as digits with up to two decimals, capped at HK$1,000,000,000.00 per input. Bonuses round half up to cents; the total sums individually rounded bonuses.</p>
+      </section>
+
+      <section aria-labelledby="how-to-use">
+        <h2 id="how-to-use" data-zh="使用方法">How to use it</h2>
+        <ol class="guide">
+          <li data-zh="載入虛構示範數據。">Load the fictional sample data.</li>
+          <li data-zh="修改任何人的職級、保單數目、健康及危疾產品件數、人壽產品業績(AFYP)、一般淨銷售額(NSC)或續保率。">Change a person's role, net cases, H&amp;P cases, life AFYP, general NSC, or persistency.</li>
+          <li data-zh="按「計算花紅」，頁面會移至結果摘要。">Calculate; the page moves to the results summary.</li>
+          <li data-zh="查看每位代理人的合計淨銷售額(NSC)、明細、門檻、比率、花紅及下一步建議。">Read each agent's NSC (total) and its life-product AFYP and other-product breakdown, gates, rate, bonus, and next-step message.</li>
+          <li data-zh="匯出 CSV，或選擇代理人分享或下載虛構 JPG 報告。">Export a CSV or select agents to share or download a fictional JPG report.</li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="sample-team">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow" data-zh="年終 2026 · HKD · DEMO-3.0">YEAR-END 2026 · HKD · DEMO-3.0</p>
+            <h2 id="sample-team" data-zh="探索示範團隊">Explore the sample team</h2>
+          </div>
+          <button id="load" type="button" data-zh="載入示範數據">Load sample data</button>
+        </div>
+        <p id="status" role="status" aria-live="polite" data-zh="請先載入虛構團隊。">Load the fictional team to begin.</p>
+        <div id="inputs" class="agent-grid" aria-label="Fictional sample team inputs" data-zh-aria="虛構示範團隊資料輸入"></div>
+        <div class="actions">
+          <button id="calculate" type="button" disabled data-zh="計算花紅">Calculate bonuses</button>
+          <button id="csv" type="button" disabled data-zh="匯出 CSV">Export CSV</button>
+        </div>
+        <p id="error" role="alert"></p>
+      </section>
+
+      <section id="report" aria-labelledby="results-title">
+        <p class="eyebrow" data-zh="虛構示範數據">FICTIONAL DEMONSTRATION DATA</p>
+        <h2 id="results-title" tabindex="-1" data-zh="您的結果">Your results</h2>
+        <p id="summary" tabindex="-1" data-zh="按「計算花紅」查看結果。">Calculate to see results.</p>
+        <div id="results"></div>
+        <div class="export-panel" aria-labelledby="share-title">
+          <h3 id="share-title" data-zh="分享或儲存報告">Share or save the report</h3>
+          <fieldset>
+            <legend id="select-agents-label" data-zh="選擇代理人">Select agents for the JPG report</legend>
+            <div class="actions">
+              <button id="select-all" type="button" disabled data-zh="全選">Select all</button>
+              <button id="clear-selection" type="button" disabled data-zh="清除">Clear</button>
+            </div>
+            <div id="selection" class="selection"></div>
+          </fieldset>
+          <p id="selection-help" data-zh="按「計算花紅」後即可選擇代理人。">Calculate to select agents.</p>
+          <div class="actions">
+            <button id="share" type="button" disabled hidden data-zh="分享">Share</button>
+            <button id="jpg" type="button" disabled data-zh="下載 JPG">Download JPG</button>
+          </div>
+          <p id="share-unavailable" hidden data-zh="此瀏覽器不支援分享。請使用「下載 JPG」。">Sharing is not available in this browser. Use Download JPG.</p>
+        </div>
+      </section>
+
+      <footer>
+        <p data-zh="年終花紅指南 · © 2026 Sophie Tai · 原型 · 版權所有">Bonus, Explained. · © 2026 Sophie Tai · Prototype · All rights reserved.</p>
+        <p data-zh="此為虛構原型，並非薪酬建議。">This is a fictional prototype, not payroll advice.</p>
+      </footer>
+    </main>
+  </body>
+</html>
