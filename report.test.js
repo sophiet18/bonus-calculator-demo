@@ -13,6 +13,29 @@ const measure = {
   }
 };
 
+test('single and team reports show NSC total and its product breakdown', () => {
+  for (const selected of [[results[0]], results.slice(0, 4)]) {
+    const layout = layoutPage(selected, selected, 1, 1, measure);
+    const text = layout.commands.filter(item => item.type === 'text').map(item => item.text).join(' ');
+    assert.match(text, /NSC \(total\) HK\$250,000\.00/);
+    assert.match(text, /Life products \(AFYP\) HK\$210,000\.00 \+ Other products HK\$40,000\.00/);
+    assert.doesNotMatch(text, /Combined NSC/);
+  }
+});
+
+test('Traditional Chinese layout uses approved report labels and names', () => {
+  const selected = [calculate(samples[0], 'zh-HK')];
+  const layout = layoutPage(selected, selected, 1, 1, measure, 'zh-HK');
+  const text = layout.commands.filter(item => item.type === 'text').map(item => item.text).join(' ');
+  assert.match(text, /示範辦公服務 — 年終花紅摘要/);
+  assert.match(text, /虛構示範數據/);
+  assert.match(text, /陳朗晴 · EX-001/);
+  assert.match(text, /合計淨銷售額\(NSC\) HK\$250,000/);
+  assert.match(text, /合資格取得年終花紅/);
+  assert.match(text, /請回覆上線經理會否繼續努力爭取年終花紅？/);
+  assert.doesNotMatch(text, /Combined NSC/);
+});
+
 test('selection filters agents and single reports omit other agents and totals', () => {
   const selected = selectResults(results, ['EX-004']);
   assert.deepEqual(selected.map(item => item.id), ['EX-004']);

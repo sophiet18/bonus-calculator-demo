@@ -11,9 +11,13 @@
   <body>
     <main>
       <header class="hero">
+        <div class="language-toggle" aria-label="Language">
+          <button id="language-en" type="button" aria-pressed="true">English</button>
+          <button id="language-zh" type="button" aria-pressed="false">繁體中文</button>
+        </div>
         <p class="eyebrow">FICTIONAL ADMINISTRATIVE WORKFLOW PROTOTYPE</p>
-        <h1>Bonus, Explained.</h1>
-        <p class="hero-copy">This bonus calculator makes the math speak for itself. Seeing the full picture aligns teams on direction so managers stop chasing homework.</p>
+        <h1 id="site-title">Bonus, Explained.</h1>
+        <p id="hero-placeholder" class="hero-copy">This bonus calculator makes the math speak for itself. Seeing the full picture aligns teams on direction so managers stop chasing homework.</p>
       </header>
 
       <aside class="fictional-note">
@@ -22,8 +26,8 @@
 
       <section aria-labelledby="story-title">
         <h2 id="story-title">Why I built this</h2>
-        <p>I first made a version of this as an internal tool for a commission-based insurance sales team, before the administration team released its own official calculator. It was for team internal use only; the real scheme had several moving parts, so working it out by hand was slow and error-prone.</p>
-        <p>This public portfolio demo is independently fictional. It shows why a bonus is not just one number: several gates, combined credit, tiered rates, and role-based exceptions all shape the result.</p>
+        <p id="story-placeholder">I first made a version of this as an internal tool for a commission-based insurance sales team, before the administration team released its own official calculator. It was for team internal use only; the real scheme had several moving parts, so working it out by hand was slow and error-prone.</p>
+        <p id="story-placeholder-2">This public portfolio demo is independently fictional. It shows why a bonus is not just one number: several gates, combined credit, tiered rates, and role-based exceptions all shape the result.</p>
       </section>
 
       <section aria-labelledby="rules-title">
@@ -37,7 +41,7 @@
           <article class="step-card">
             <p class="step-number">STEP 2</p>
             <h3>Combine credit and find the rate</h3>
-            <p>Combined NSC is life AFYP plus general NSC. The highest reached tier's rate applies to all combined NSC, not only the credit above a threshold. An ineligible person has a 0% rate.</p>
+            <p>NSC is the total credit from all products. For life products it is measured by AFYP. NSC (total) is life-product AFYP plus other-product NSC. The highest reached tier's rate applies to all NSC (total), not only the credit above a threshold. An ineligible person has a 0% rate.</p>
           </article>
           <article class="step-card">
             <p class="step-number">STEP 3</p>
@@ -47,9 +51,9 @@
         </div>
         <div class="table-wrap">
           <table>
-            <caption>Fictional combined NSC tiers · Year-end 2026 · HKD</caption>
+          <caption id="tiers-caption">Fictional NSC (total) tiers · Year-end 2026 · HKD</caption>
             <thead>
-              <tr><th scope="col">Combined NSC from</th><th scope="col">Rate</th></tr>
+              <tr><th id="nsc-tier-header" scope="col">NSC (total) from</th><th id="tier-rate-header" scope="col">Rate</th></tr>
             </thead>
             <tbody>
               <tr><td>HK$0.00</td><td>0%</td></tr>
@@ -73,7 +77,7 @@
           <li>Load the fictional sample data.</li>
           <li>Change a person's role, net cases, H&amp;P cases, life AFYP, general NSC, or persistency.</li>
           <li>Calculate; the page moves to the results summary.</li>
-          <li>Read each agent's gates, rate, bonus, and next-step message.</li>
+          <li>Read each agent's NSC (total) and its life-product AFYP and other-product breakdown, gates, rate, bonus, and next-step message.</li>
           <li>Export a CSV or select agents to share or download a fictional JPG report.</li>
         </ol>
       </section>
@@ -103,7 +107,7 @@
         <div class="export-panel" aria-labelledby="share-title">
           <h3 id="share-title">Share or save the report</h3>
           <fieldset>
-            <legend>Select agents for the JPG report</legend>
+            <legend id="select-agents-label">Select agents for the JPG report</legend>
             <div class="actions">
               <button id="select-all" type="button" disabled>Select all</button>
               <button id="clear-selection" type="button" disabled>Clear</button>
@@ -112,7 +116,7 @@
           </fieldset>
           <p id="selection-help">Calculate to select agents.</p>
           <div class="actions">
-            <button id="share" type="button" disabled hidden>Share image</button>
+            <button id="share" type="button" disabled hidden>Share</button>
             <button id="jpg" type="button" disabled>Download JPG</button>
           </div>
           <p id="share-unavailable" hidden>Sharing is not available in this browser. Use Download JPG.</p>

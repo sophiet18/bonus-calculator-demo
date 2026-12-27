@@ -1,5 +1,6 @@
-import { EMPHASIS, money } from './calculator.js';
+import { EMPHASIS, money, nscBreakdown } from './calculator.js';
 import { rules } from './rules.js';
+import { displayName, moneyZh } from './i18n.js';
 
 export const WIDTH = 1080;
 const MARGIN = 48;
@@ -45,17 +46,21 @@ export function wrapText(context, text, maxWidth) {
   return lines;
 }
 
-export function watermarkText(page, part, totalParts, date = new Date()) {
+export function watermarkText(page, part, totalParts, date = new Date(), locale = 'en') {
   const time = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Hong_Kong', dateStyle: 'medium', timeStyle: 'short'
   }).format(date);
   const recipient = totalParts === 1 && page.length === 1
-    ? `Prepared for ${page[0].name} (${page[0].id}) · ${time} HKT`
-    : `Prepared ${time} HKT${totalParts > 1 ? ` · Part ${part} of ${totalParts}` : ''}`;
-  return ['FICTIONAL DEMO · NOT FOR CIRCULATION', recipient];
+    ? (locale === 'zh-HK'
+      ? `為 ${displayName(page[0], locale)} (${page[0].id}) 準備 · ${time} HKT`
+      : `Prepared for ${page[0].name} (${page[0].id}) · ${time} HKT`)
+    : (locale === 'zh-HK'
+      ? `準備於 ${time} HKT${totalParts > 1 ? ` · 第 ${part} 部分，共 ${totalParts} 部分` : ''}`
+      : `Prepared ${time} HKT${totalParts > 1 ? ` · Part ${part} of ${totalParts}` : ''}`);
+  return [locale === 'zh-HK' ? '虛構示範 · 不可流傳' : 'FICTIONAL DEMO · NOT FOR CIRCULATION', recipient];
 }
 
-function makeLayout(page, selected, part, totalParts, context, base) {
+function makeLayout(page, selected, part, totalParts, context, base, locale = 'en') {
   const commands = [];
   let y = 38;
   const addText = (text, size, weight = 400, x = MARGIN, width = CONTENT) => {
@@ -111,15 +116,15 @@ function makeLayout(page, selected, part, totalParts, context, base) {
     flush();
   };
   const single = selected.length === 1;
-  addText('Example Office Services — Year-End Bonus Summary', base * 1.3, 700);
-  addText('FICTIONAL DEMONSTRATION DATA', base * 0.8);
-  addText(`${rules.period} · HKD · ${rules.version}`, base * 0.8);
+  addText(locale === 'zh-HK' ? '示範辦公服務 — 年終花紅摘要' : 'Example Office Services — Year-End Bonus Summary', base * 1.3, 700);
+  addText(locale === 'zh-HK' ? '虛構示範數據' : 'FICTIONAL DEMONSTRATION DATA', base * 0.8);
+  addText(locale === 'zh-HK' ? `年終 2026 · HKD · ${rules.version}` : `${rules.period} · HKD · ${rules.version}`, base * 0.8);
   if (!single) {
     const eligible = selected.filter(result => result.eligible).length;
     const total = selected.reduce((sum, result) => sum + result.bonusCents, 0);
     addText(`${selected.length} agents | ${eligible} eligible | Total ${money(total)}`, base, 700);
   }
-  if (totalParts > 1) addText(`Part ${part} of ${totalParts}`, base * 0.9, 700);
+  if (totalParts > 1) addText(locale === 'zh-HK' ? `第 ${part} 部分，共 ${totalParts} 部分` : `Part ${part} of ${totalParts}`, base * 0.9, 700);
   y += base * 0.4;
   for (const result of page) {
     const top = y;
@@ -128,21 +133,27 @@ function makeLayout(page, selected, part, totalParts, context, base) {
     y += base * 0.35;
     const x = MARGIN + 12;
     const w = CONTENT - 24;
-    addText(`${result.name} · ${result.id}`, base * (single ? 1.3 : 1), 700, x, w);
-    addText(`Role: ${result.role}`, base * 0.9, 400, x, w);
+    addText(`${displayName(result, locale)} · ${result.id}`, base * (single ? 1.3 : 1), 700, x, w);
+    addText(locale === 'zh-HK'
+      ? `Role: ${result.role === 'Agent' ? '代理人' : '高級職級'}`
+      : `Role: ${result.role}`, base * 0.9, 400, x, w);
     if (single) {
-      addText(result.eligible ? 'Eligible' : 'Not eligible', base * 1.3, 700, x, w);
-      addText(`Bonus ${money(result.bonusCents)}`, base * 1.3, 700, x, w);
-      addText(`Combined NSC ${money(result.combinedNscCents)} · Rate ${result.rate}%`, base, 400, x, w);
+      addText(locale === 'zh-HK' ? (result.eligible ? '合資格' : '不合資格') : (result.eligible ? 'Eligible' : 'Not eligible'), base * 1.3, 700, x, w);
+      addText(`${locale === 'zh-HK' ? '花紅' : 'Bonus'} ${locale === 'zh-HK' ? moneyZh(result.bonusCents) : money(result.bonusCents)}`, base * 1.3, 700, x, w);
     } else {
-      addText(`${result.eligible ? 'Eligible' : 'Not eligible'} · Bonus ${money(result.bonusCents)} · Combined NSC ${money(result.combinedNscCents)} · Rate ${result.rate}%`, base, 700, x, w);
+      const status = locale === 'zh-HK' ? (result.eligible ? '合資格' : '不合資格') : (result.eligible ? 'Eligible' : 'Not eligible');
+      const bonus = locale === 'zh-HK' ? '花紅' : 'Bonus';
+      const bonusAmount = locale === 'zh-HK' ? moneyZh(result.bonusCents) : money(result.bonusCents);
+      addText(`${status} · ${bonus} ${bonusAmount}`, base, 700, x, w);
     }
+    addText(`${locale === 'zh-HK' ? '合計淨銷售額(NSC)' : 'NSC (total)'} ${locale === 'zh-HK' ? moneyZh(result.combinedNscCents) : money(result.combinedNscCents)} · ${locale === 'zh-HK' ? '比率' : 'Rate'} ${result.rate}%`, base, 400, x, w);
+    addText(nscBreakdown(result, locale), base * 0.9, 400, x, w);
     for (const gate of result.gateLines) {
       addGate(gate, base * 0.9, x, w);
     }
     y += base * 0.2;
     for (const [index, message] of result.messageParts.entries()) {
-      if (message === EMPHASIS) {
+      if (message === EMPHASIS || message === '就此為止，還是繼續努力爭取？') {
         y += base * 0.6;
         addText(message, base * 1.15, 700, x, w);
         y += base * 0.6;
@@ -158,23 +169,27 @@ function makeLayout(page, selected, part, totalParts, context, base) {
   const replyBox = { type: 'reply', x: MARGIN - 4, y, width: CONTENT + 8, height: 0 };
   commands.push(replyBox);
   y += base * 0.4;
-  const reply = page.every(result => result.eligible) ? ELIGIBLE_REPLY : INELIGIBLE_REPLY;
+  const reply = locale === 'zh-HK'
+    ? (page.every(result => result.eligible)
+      ? '請回覆上線經理會否繼續努力爭取年終花紅？'
+      : '請回覆上線經理會否補足上述差距，以取得年終花紅？')
+    : (page.every(result => result.eligible) ? ELIGIBLE_REPLY : INELIGIBLE_REPLY);
   addText(reply, base, 700, MARGIN + 12, CONTENT - 24);
   y += base * 0.4;
   replyBox.height = y - replyBox.y;
   y += base * 0.6;
-  addText('Bonus, Explained. · © 2026 Sophie Tai', base * 0.8);
+  addText(`${locale === 'zh-HK' ? '年終花紅指南' : 'Bonus, Explained.'} · © 2026 Sophie Tai`, base * 0.8);
   addText('Prototype · All rights reserved.', base * 0.8);
   return { width: WIDTH, height: Math.ceil(y + 28), base, commands, replyBox };
 }
 
-export function layoutPage(page, selected, part, totalParts, context) {
+export function layoutPage(page, selected, part, totalParts, context, locale = 'en') {
   if (!page.length || !selected.length) throw new Error('A report requires at least one selected agent.');
   const target = selected.length === 1 ? 1350 : selected.length === 2 ? 1620 : Infinity;
   const maximum = selected.length >= 3 ? 26 : 44;
   let layout;
   for (let base = maximum; base >= 24; base--) {
-    layout = makeLayout(page, selected, part, totalParts, context, base);
+    layout = makeLayout(page, selected, part, totalParts, context, base, locale);
     if (layout.height <= target) return layout;
   }
   return layout;
@@ -198,11 +213,11 @@ function drawWatermark(context, layout, lines) {
   context.restore();
 }
 
-export function buildJpg(page, selected, part, totalParts, date = new Date()) {
+export function buildJpg(page, selected, part, totalParts, date = new Date(), locale = 'en') {
   const canvas = document.createElement('canvas');
   const measure = canvas.getContext('2d');
   if (!measure) throw new Error('Canvas text measurement is unavailable.');
-  const layout = layoutPage(page, selected, part, totalParts, measure);
+  const layout = layoutPage(page, selected, part, totalParts, measure, locale);
   canvas.width = layout.width * 2;
   canvas.height = layout.height * 2;
   const context = canvas.getContext('2d');
@@ -229,7 +244,7 @@ export function buildJpg(page, selected, part, totalParts, date = new Date()) {
       context.strokeRect(command.x, command.y, command.width, command.height);
     }
   }
-  drawWatermark(context, layout, watermarkText(page, part, totalParts, date));
+  drawWatermark(context, layout, watermarkText(page, part, totalParts, date, locale));
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('The browser could not encode the JPG report.')), 'image/jpeg', 0.92);
   });

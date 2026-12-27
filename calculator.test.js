@@ -189,9 +189,27 @@ test('CSV has BOM, CRLF, quoted cells, formula guard, expected total, and fictio
   assert.ok(csv.startsWith('\uFEFF'));
   assert.ok(csv.includes('\r\n'));
   assert.ok(csv.includes('"Fictional marker"'));
+  assert.ok(csv.includes('"Life AFYP (HKD)","General NSC (HKD)","NSC (total) (HKD)"'));
+  assert.ok(csv.includes('"210000.00","40000.00","250000.00"'));
   assert.ok(csv.includes('"Persistency (%)"'));
   assert.ok(csv.includes('"\'=HYPERLINK(""https://example.invalid"",""Avery"")"'));
   assert.ok(csv.includes('"344200.00"'));
   assert.ok(csv.includes('"demo-3.0"'));
   assert.equal(money(34420000), 'HK$344,200.00');
+});
+
+test('Traditional Chinese locale uses approved names and message wording', () => {
+  const avery = calculate(samples[0], 'zh-HK');
+  assert.deepEqual(avery.messageParts, [
+    '您已經達成15%(預計花紅HK$37,500)',
+    '您尚欠NSC HK$50,000合資格取得18%花紅比率，這將令您的花紅最少增加HK$16,500，至少達HK$54,000',
+    '就此為止，還是繼續努力爭取？'
+  ]);
+  assert.deepEqual(calculate(samples[7], 'zh-HK').messageParts, ['您已達成最高花紅比率']);
+  const riley = calculate(samples[4], 'zh-HK');
+  assert.match(riley.message, /您的NSC HK\$310,000/);
+  const csv = makeCSV([avery], 'zh-HK');
+  assert.ok(csv.includes('"虛構示範數據"'));
+  assert.ok(csv.includes('"合計淨銷售額(NSC) (HKD)"'));
+  assert.ok(csv.includes('"陳朗晴"'));
 });

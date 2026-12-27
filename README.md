@@ -15,7 +15,7 @@ This public portfolio demo is independently fictional. It illustrates how severa
 1. Select **Load sample data**.
 2. Change a sample person's role, net cases, H&P cases, life AFYP, general NSC, or persistency.
 3. Select **Calculate bonuses**. The page scrolls to the result summary.
-4. Review the compact gate summary, rate, bonus, and separate next-step messages for each person.
+4. Review each person's NSC (total), its life-product AFYP and other-product breakdown, compact gate summary, rate, bonus, and separate next-step messages.
 5. Export the full results as CSV, or choose agents under **Share or save the report** and use **Share image** or **Download JPG**.
 
 Edits stay in the current browser session. Editing any input clears the results and disables exports until recalculation.
@@ -45,11 +45,11 @@ Terms: **NSC** means net sales credit; **AFYP** means annualised first-year prem
 | Health | At least 8 H&P cases |
 | Balanced | Life AFYP at least HK$40,000.00 and at least 4 H&P cases |
 
-### Combined NSC tiers
+### NSC (total) tiers
 
-Combined NSC is life AFYP plus general NSC. The highest reached rate applies to **all** combined NSC, not only the credit above the tier threshold. If someone is not eligible, their rate is 0%.
+NSC is the total credit from all products. For life products it is measured by AFYP. NSC (total) is life-product AFYP plus other-product NSC. The highest reached rate applies to **all** NSC (total), not only the credit above the tier threshold. If someone is not eligible, their rate is 0%.
 
-| Combined NSC from | Rate |
+| NSC (total) from | Rate |
 |---:|---:|
 | HK$0.00 | 0% |
 | HK$100,000.00 | 8% |
